@@ -1,0 +1,262 @@
+//! `pet` — little pets that wander around your terminal.
+//!
+//!     pet                     a random pet
+//!     pet cat                 a random cat
+//!     pet cat calico          a specific cat
+//!     pet dog corgi cat axolotl
+//!     pet 3 dogs              three random dogs
+//!     pet zoo                 one of every pet
+//!     pet list                show every pet you can spawn
+
+mod app;
+mod pet;
+mod rng;
+mod sprites;
+
+use std::io::IsTerminal;
+use std::process::{Command, ExitCode};
+
+use pet::{find_variant, variants_of, Species, Variant, VARIANTS};
+use rng::Rng;
+use sprites::Pose;
+
+type Request = (&'static Variant, Option<String>);
+
+const USAGE: &str = "\
+pet - little pets that wander around your terminal
+
+USAGE:
+    pet [COUNT] <SPECIES> [VARIANT] ...   spawn pets (several allowed)
+    pet                                   spawn a random pet
+    pet zoo                               spawn one of every pet
+    pet list                              show all pets and variants
+    pet help                              show this help
+
+SPECIES:  cat, dog, axolotl   (plurals and 'axo' work too)
+
+OPTIONS:
+    -n, --name <NAME>     name the pet that comes before this option
+    -p, --pane [LINES]    inside tmux: open the pets in a small pane at the
+                          bottom of the window so you can keep working
+    -V, --version         print the version
+
+EXAMPLES:
+    pet cat                     a random cat
+    pet cat calico              a calico cat
+    pet dog corgi --name Waffles
+    pet 3 cats dog axolotl
+    pet zoo --pane
+
+KEYS (while running):
+    c / d / a   add a cat / dog / axolotl      r   add a random pet
+    b, space    throw a ball                   x   remove the newest pet
+    n           toggle name tags               h   toggle the help bar
+    mouse       click a pet to pet it, click anywhere else to drop a ball
+    q, Esc      quit
+";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match run(args) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(msg) => {
+            eprintln!("pet: {msg}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(args: Vec<String>) -> Result<(), String> {
+    let mut rng = Rng::new();
+    let mut requests: Vec<Request> = Vec::new();
+    let mut pane: Option<u16> = None;
+    let mut pending_count: Option<u32> = None;
+
+    let mut i = 0;
+    while i < args.len() {
+        let arg = args[i].as_str();
+        let next = args.get(i + 1).map(|s| s.as_str());
+        match arg {
+            "help" | "-h" | "--help" => {
+                print!("{USAGE}");
+                return Ok(());
+            }
+            "-V" | "--version" | "version" => {
+                println!("pet {}", env!("CARGO_PKG_VERSION"));
+                return Ok(());
+            }
+            "list" | "ls" | "--list" => {
+                print_list();
+                return Ok(());
+            }
+            "sprites" => {
+                // Undocumented: dump every pose, handy when editing the art.
+                let color = std::io::stdout().is_terminal();
+                for species in Species::ALL {
+                    let v = variants_of(species).next().unwrap();
+                    for pose in Pose::ALL {
+                        println!("{} {}:", species.name(), pose.name());
+                        for l in app::sprite_lines(v, pose, color) {
+                            println!("  {l}");
+                        }
+                    }
+                }
+                return Ok(());
+            }
+            "zoo" | "all" | "everyone" => {
+                requests.extend(VARIANTS.iter().map(|v| (v, None)));
+            }
+            "-n" | "--name" => {
+                let name = next.ok_or("--name needs a value")?;
+                let last = requests.last_mut().ok_or("--name must come after a pet, e.g. `pet cat --name Mochi`")?;
+                last.1 = Some(name.to_string());
+                i += 1;
+            }
+            "-p" | "--pane" => {
+                let lines = next.and_then(|n| n.parse::<u16>().ok());
+                if lines.is_some() {
+                    i += 1;
+                }
+                pane = Some(lines.unwrap_or(12).max(8));
+            }
+            _ => {
+                if let Ok(n) = arg.parse::<u32>() {
+                    if n == 0 || n > 50 {
+                        return Err("count must be between 1 and 50".into());
+                    }
+                    pending_count = Some(n);
+                } else if let Some(species) = Species::parse(arg) {
+                    // Optional variant right after the species.
+                    let variant = next.and_then(|n| find_variant(species, n));
+                    if variant.is_some() {
+                        i += 1;
+                    }
+                    for _ in 0..pending_count.take().unwrap_or(1) {
+                        let v = variant.unwrap_or_else(|| {
+                            let vs: Vec<_> = variants_of(species).collect();
+                            *rng.pick(&vs)
+                        });
+                        requests.push((v, None));
+                    }
+                } else if let Some(v) = VARIANTS.iter().find(|v| v.key.eq_ignore_ascii_case(arg)) {
+                    // `pet calico` works too.
+                    for _ in 0..pending_count.take().unwrap_or(1) {
+                        requests.push((v, None));
+                    }
+                } else {
+                    return Err(format!("unknown pet '{arg}'. Try `pet list` to see them all."));
+                }
+            }
+        }
+        i += 1;
+    }
+    if pending_count.is_some() {
+        return Err("a count must be followed by a pet, e.g. `pet 3 cats`".into());
+    }
+
+    if let Some(lines) = pane {
+        return open_tmux_pane(&args, lines);
+    }
+
+    if !std::io::stdout().is_terminal() {
+        return Err("needs an interactive terminal".into());
+    }
+
+    if requests.is_empty() {
+        requests.push((rng.pick(VARIANTS), None));
+    }
+
+    app::App::new(&requests).and_then(|a| a.run()).map_err(|e| e.to_string())
+}
+
+/// Re-run ourselves (minus --pane) in a new tmux pane at the bottom.
+fn open_tmux_pane(args: &[String], lines: u16) -> Result<(), String> {
+    if std::env::var_os("TMUX").is_none() {
+        return Err("--pane only works inside tmux. Run `pet` without --pane for full screen.".into());
+    }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let mut cmd = vec![shell_quote(&exe.to_string_lossy())];
+    let mut skip_next = false;
+    for (i, a) in args.iter().enumerate() {
+        if skip_next {
+            skip_next = false;
+            continue;
+        }
+        if a == "-p" || a == "--pane" {
+            if args.get(i + 1).map(|n| n.parse::<u16>().is_ok()).unwrap_or(false) {
+                skip_next = true;
+            }
+            continue;
+        }
+        cmd.push(shell_quote(a));
+    }
+    let status = Command::new("tmux")
+        .args(["split-window", "-v", "-d", "-l", &lines.to_string(), &cmd.join(" ")])
+        .status()
+        .map_err(|e| format!("could not run tmux: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("tmux split-window failed".into())
+    }
+}
+
+fn shell_quote(s: &str) -> String {
+    format!("'{}'", s.replace('\'', r"'\''"))
+}
+
+fn print_list() {
+    let color = std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+    for species in Species::ALL {
+        let vs: Vec<_> = variants_of(species).collect();
+        println!("\n{}", species.name().to_uppercase());
+        // Print the variants side by side, sitting.
+        let arts: Vec<Vec<String>> = vs.iter().map(|v| app::sprite_lines(v, Pose::Sit, color)).collect();
+        let height = arts.iter().map(|a| a.len()).max().unwrap_or(0);
+        let width: usize = 16;
+        for row in 0..height {
+            let mut line = String::from("  ");
+            for art in &arts {
+                // Bottom-align the sprites.
+                let offset = height - art.len();
+                let plain_w;
+                if row >= offset {
+                    let s = &art[row - offset];
+                    line.push_str(s);
+                    plain_w = strip_len(s);
+                } else {
+                    plain_w = 0;
+                }
+                line.push_str(&" ".repeat(width.saturating_sub(plain_w)));
+            }
+            println!("{}", line.trim_end());
+        }
+        let mut names = String::from("  ");
+        for v in &vs {
+            names.push_str(&format!("{:<width$}", v.key));
+        }
+        println!("{}", names.trim_end());
+        for v in &vs {
+            println!("    pet {} {:<10} {}", species.name(), v.key, v.desc);
+        }
+    }
+    println!();
+}
+
+/// Visible width of a string that may contain ANSI colour codes.
+fn strip_len(s: &str) -> usize {
+    let mut n = 0;
+    let mut in_esc = false;
+    for c in s.chars() {
+        if in_esc {
+            if c == 'm' {
+                in_esc = false;
+            }
+        } else if c == '\x1b' {
+            in_esc = true;
+        } else {
+            n += 1;
+        }
+    }
+    n
+}

@@ -1,0 +1,19 @@
+[package]
+name = "terminal-pets"
+version = "0.1.0"
+edition = "2021"
+description = "Little pets that wander around your terminal: cats, dogs and an axolotl."
+license = "MIT"
+readme = "README.md"
+
+[[bin]]
+name = "pet"
+path = "src/main.rs"
+
+[dependencies]
+crossterm = "0.29"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
