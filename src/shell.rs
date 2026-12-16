@@ -264,7 +264,14 @@ pub fn run(requests: &[&'static Variant], style: Style, strip: u16) -> Result<i3
     let pty = native_pty_system()
         .openpty(PtySize { rows: shell_rows(h), cols: w, pixel_width: 0, pixel_height: 0 })
         .map_err(|e| format!("could not open a pseudo-terminal: {e}"))?;
-    let mut cmd = CommandBuilder::new_default_prog();
+    // Start the shell the way a terminal app would on this system: macOS
+    // terminals start login shells, Linux ones start ordinary interactive
+    // shells (which read ~/.bashrc).
+    let mut cmd = if cfg!(target_os = "macos") {
+        CommandBuilder::new_default_prog()
+    } else {
+        CommandBuilder::new(std::env::var("SHELL").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "/bin/sh".into()))
+    };
     if let Ok(cwd) = std::env::current_dir() {
         cmd.cwd(cwd);
     }

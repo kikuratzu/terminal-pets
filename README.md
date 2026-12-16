@@ -48,14 +48,20 @@ exit                     # leave, like any shell
 - Start with specific pets: `pet shell cat calico dog husky`
 - Make the strip taller or shorter: `pet shell --height 10` (default 7)
 - Scroll back through output with **Shift+PageUp / Shift+PageDown**
-- Want pets every time you open a terminal? Add this to the end of your
-  `~/.bashrc` or `~/.zshrc`:
 
-  ```bash
-  [ -z "$PET_SHELL" ] && command -v pet >/dev/null && pet shell
-  ```
+### Pets in every new terminal
 
-  (Type `exit` to leave the pet shell; you're then in your normal shell.)
+```bash
+pet autostart            # a random pet each time
+pet autostart cat dog    # or pick your pets
+pet autostart off        # turn it off again
+```
+
+This adds a small, clearly marked block to your shell's startup file
+(`~/.zshrc`, `~/.bashrc` or fish's `config.fish`), so every new terminal
+window opens as a pet shell. `exit` closes the window as usual. If the pets
+can't start (for example the window is very small) you simply get your normal
+shell.
 
 `pet shell` works on macOS and Linux. It runs your shell inside a small
 terminal emulator, like tmux does, so programs like vim, less and htop work

@@ -9,6 +9,7 @@
 //!     pet list                show every pet you can spawn
 
 mod app;
+mod autostart;
 mod pet;
 mod pixel;
 mod rng;
@@ -36,6 +37,8 @@ USAGE:
     pet                                   spawn a random pet
     pet zoo                               spawn one of every pet
     pet list                              show all pets and variants
+    pet autostart [PETS...]               open every new terminal as a pet shell
+    pet autostart off                     stop doing that
     pet help                              show this help
 
 INSIDE `pet shell`:
@@ -103,6 +106,7 @@ fn run(args: Vec<String>) -> Result<i32, String> {
     let mut want_shell = false;
     let mut strip: u16 = 7;
     let mut actions: Vec<Action> = Vec::new();
+    let mut autostarted = false;
     let mut pending_count: Option<u32> = None;
 
     let mut i = 0;
@@ -139,6 +143,18 @@ fn run(args: Vec<String>) -> Result<i32, String> {
                 return Ok(0);
             }
             "shell" | "sh" => want_shell = true,
+            "autostart" => {
+                let rest = &args[i + 1..];
+                // Check the pets now rather than in every new terminal.
+                let pets: Vec<String> =
+                    rest.iter().filter(|a| !matches!(a.as_str(), "on" | "off" | "enable" | "disable")).cloned().collect();
+                if !pets.is_empty() {
+                    validate(&pets)?;
+                }
+                autostart::run(rest)?;
+                return Ok(0);
+            }
+            "--autostart" => autostarted = true,
             "ball" => actions.push(Action::Ball),
             "bye" | "remove" | "rm" => actions.push(Action::Bye),
             "clear" => actions.push(Action::Clear),
@@ -152,6 +168,7 @@ fn run(args: Vec<String>) -> Result<i32, String> {
                 requests.extend(VARIANTS.iter());
             }
             "--ascii" => style = app::Style::Ascii,
+            "--check" => {}
             "-p" | "--pane" => {
                 let lines = next.and_then(|n| n.parse::<u16>().ok());
                 if lines.is_some() {
@@ -194,6 +211,10 @@ fn run(args: Vec<String>) -> Result<i32, String> {
         return Err("a count must be followed by a pet, e.g. `pet 3 cats`".into());
     }
 
+    if args.iter().any(|a| a == "--check") {
+        return Ok(0);
+    }
+
     if want_list {
         print_list(style);
         return Ok(0);
@@ -210,7 +231,12 @@ fn run(args: Vec<String>) -> Result<i32, String> {
             requests.push(rng.pick(VARIANTS));
         }
         #[cfg(unix)]
-        return shell::run(&requests, style, strip);
+        {
+            let code = shell::run(&requests, style, strip)?;
+            // Started from a shell startup file: report success whatever the
+            // inner shell's exit code, so the outer shell exits too.
+            return Ok(if autostarted { 0 } else { code });
+        }
         #[cfg(not(unix))]
         return Err("`pet shell` isn't available on Windows yet. Split your Windows Terminal \
                     (Alt+Shift+-) and run `pet` in the small pane instead."
@@ -275,6 +301,19 @@ fn talk_to_shell(
         println!("🐾 a {} {} is on the way", v.key, v.species.name());
     }
     Ok(())
+}
+
+/// Parse `args` without running anything, to catch typos early.
+fn validate(args: &[String]) -> Result<(), String> {
+    for a in args {
+        if a == "shell" || a == "autostart" || a == "--autostart" {
+            return Err(format!("'{a}' can't be used here; just list pets, e.g. `pet autostart cat dog`"));
+        }
+    }
+    // `--check` makes run() stop right after parsing.
+    let mut check = args.to_vec();
+    check.push("--check".into());
+    run(check).map(|_| ())
 }
 
 /// Re-run ourselves (minus --pane) in a new tmux pane at the bottom.
