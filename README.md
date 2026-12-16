@@ -41,7 +41,6 @@ pet ball                 # throw a ball
 pet bye                  # send the newest pet away
 pet clear                # send them all away
 pet style                # switch pixel art / ASCII art
-pet names                # show / hide name tags
 exit                     # leave, like any shell
 ```
 
@@ -70,7 +69,7 @@ The command reads like a sentence: **`pet <animal> [variant]`**.
 pet                      # a surprise pet
 pet cat                  # a random cat
 pet cat calico           # a calico cat
-pet dog corgi --name Waffles
+pet dog corgi
 pet axolotl
 pet 3 cats dog axolotl   # several at once
 pet zoo                  # one of every pet
@@ -109,7 +108,6 @@ pet zoo --pane 8         # pick the height
 | click a pet  | pet it ♥                                 |
 | click space  | drop a ball there                        |
 | `x`          | remove the newest pet                    |
-| `n`          | show / hide name tags                    |
 | `s`          | switch between pixel art and ASCII art   |
 | `h`          | show / hide the help bar                 |
 | `q`, Esc     | quit                                     |

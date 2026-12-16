@@ -24,7 +24,7 @@ use pet::{find_variant, variants_of, Species, Variant, VARIANTS};
 use rng::Rng;
 use sprites::Pose;
 
-type Request = (&'static Variant, Option<String>);
+type Request = &'static Variant;
 
 const USAGE: &str = "\
 pet - little pets that wander around your terminal
@@ -43,14 +43,13 @@ INSIDE `pet shell`:
     pet ball                              throw a ball
     pet bye                               send the newest pet away
     pet clear                             send all pets away
-    pet style / pet names                 toggle pixel/ASCII art, name tags
+    pet style                             toggle pixel/ASCII art
     exit                                  leave (just like a normal shell)
     Shift+PageUp / Shift+PageDown         scroll back through the output
 
 SPECIES:  cat, dog, axolotl   (plurals and 'axo' work too)
 
 OPTIONS:
-    -n, --name <NAME>     name the pet that comes before this option
         --ascii           draw classic ASCII art instead of pixel art
     -H, --height <LINES>  height of the pet strip in `pet shell` (default 6)
     -p, --pane [LINES]    inside tmux: open the pets in a small pane at the
@@ -61,15 +60,14 @@ EXAMPLES:
     pet shell cat dog           work as usual, with a cat and a dog below
     pet cat                     a random cat
     pet cat calico              a calico cat
-    pet dog corgi --name Waffles
+    pet dog corgi
     pet 3 cats dog axolotl
     pet zoo --pane
 
 KEYS (while running):
     c / d / a   add a cat / dog / axolotl      r   add a random pet
     b, space    throw a ball                   x   remove the newest pet
-    n           toggle name tags               h   toggle the help bar
-    s           switch pixel art / ASCII art
+    s           switch pixel art / ASCII art   h   toggle the help bar
     mouse       click a pet to pet it, click anywhere else to drop a ball
     q, Esc      quit
 ";
@@ -93,7 +91,6 @@ enum Action {
     Bye,
     Clear,
     Style,
-    Names,
 }
 
 /// Returns the exit code.
@@ -146,20 +143,13 @@ fn run(args: Vec<String>) -> Result<i32, String> {
             "bye" | "remove" | "rm" => actions.push(Action::Bye),
             "clear" => actions.push(Action::Clear),
             "style" => actions.push(Action::Style),
-            "names" => actions.push(Action::Names),
             "-H" | "--height" => {
                 let n = next.and_then(|n| n.parse::<u16>().ok()).ok_or("--height needs a number of lines")?;
                 strip = n.clamp(4, 30);
                 i += 1;
             }
             "zoo" | "all" | "everyone" => {
-                requests.extend(VARIANTS.iter().map(|v| (v, None)));
-            }
-            "-n" | "--name" => {
-                let name = next.ok_or("--name needs a value")?;
-                let last = requests.last_mut().ok_or("--name must come after a pet, e.g. `pet cat --name Mochi`")?;
-                last.1 = Some(name.to_string());
-                i += 1;
+                requests.extend(VARIANTS.iter());
             }
             "--ascii" => style = app::Style::Ascii,
             "-p" | "--pane" => {
@@ -186,12 +176,12 @@ fn run(args: Vec<String>) -> Result<i32, String> {
                             let vs: Vec<_> = variants_of(species).collect();
                             *rng.pick(&vs)
                         });
-                        requests.push((v, None));
+                        requests.push(v);
                     }
                 } else if let Some(v) = VARIANTS.iter().find(|v| v.key.eq_ignore_ascii_case(arg)) {
                     // `pet calico` works too.
                     for _ in 0..pending_count.take().unwrap_or(1) {
-                        requests.push((v, None));
+                        requests.push(v);
                     }
                 } else {
                     return Err(format!("unknown pet '{arg}'. Try `pet list` to see them all."));
@@ -217,7 +207,7 @@ fn run(args: Vec<String>) -> Result<i32, String> {
             return Err("`pet shell` needs an interactive terminal".into());
         }
         if requests.is_empty() {
-            requests.push((rng.pick(VARIANTS), None));
+            requests.push(rng.pick(VARIANTS));
         }
         #[cfg(unix)]
         return shell::run(&requests, style, strip);
@@ -249,7 +239,7 @@ fn run(args: Vec<String>) -> Result<i32, String> {
     }
 
     if requests.is_empty() {
-        requests.push((rng.pick(VARIANTS), None));
+        requests.push(rng.pick(VARIANTS));
     }
 
     let (w, h) = crossterm::terminal::size().map_err(|e| e.to_string())?;
@@ -266,11 +256,11 @@ fn talk_to_shell(
 ) -> Result<(), String> {
     use shell::Command as C;
     if requests.is_empty() && actions.is_empty() {
-        requests.push((rng.pick(VARIANTS), None));
+        requests.push(rng.pick(VARIANTS));
     }
     let mut cmds = Vec::new();
-    for (v, name) in &requests {
-        cmds.push(C::Spawn { species: v.species, variant: v.key, name: name.clone() });
+    for v in &requests {
+        cmds.push(C::Spawn { species: v.species, variant: v.key });
     }
     for a in actions {
         cmds.push(match a {
@@ -278,15 +268,11 @@ fn talk_to_shell(
             Action::Bye => C::Remove,
             Action::Clear => C::Clear,
             Action::Style => C::Style,
-            Action::Names => C::Names,
         });
     }
     shell::send(path, &cmds)?;
-    for (v, name) in &requests {
-        match name {
-            Some(n) => println!("🐾 {n} the {} {} is on the way", v.key, v.species.name()),
-            None => println!("🐾 a {} {} is on the way", v.key, v.species.name()),
-        }
+    for v in &requests {
+        println!("🐾 a {} {} is on the way", v.key, v.species.name());
     }
     Ok(())
 }

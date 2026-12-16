@@ -50,22 +50,6 @@ impl Species {
             Species::Axolotl => 0.35,
         }
     }
-
-    pub fn names(self) -> &'static [&'static str] {
-        match self {
-            Species::Cat => &[
-                "Luna", "Milo", "Oliver", "Nala", "Mochi", "Tofu", "Pixel", "Biscuit", "Pumpkin",
-                "Socks", "Salem", "Ziggy", "Miso", "Cleo", "Whiskers",
-            ],
-            Species::Dog => &[
-                "Max", "Buddy", "Bella", "Rocky", "Daisy", "Charlie", "Cooper", "Lucy", "Bear",
-                "Waffles", "Pepper", "Rex", "Nugget", "Biscuit", "Scout",
-            ],
-            Species::Axolotl => &[
-                "Axel", "Lotl", "Bubbles", "Gilly", "Squishy", "Noodle", "Pinky", "Sunny",
-            ],
-        }
-    }
 }
 
 /// How a pet is coloured. Colours are 256-colour palette indices, which work
@@ -94,16 +78,6 @@ pub struct Variant {
 }
 
 impl Variant {
-    /// The "main" colour, used for name tags etc.
-    pub fn main_color(&self) -> Color {
-        Color::AnsiValue(match self.coat {
-            Coat::Solid(c) => c,
-            Coat::Bands { body, .. } => body,
-            Coat::Patches(p) => p[0],
-            Coat::Spots { base, .. } => base,
-        })
-    }
-
     /// Colour of one character of the sprite.
     pub fn color_at(&self, ch: char, row: usize, col: usize, rows: usize, seed: u64) -> Color {
         if ch == 'o' {
@@ -208,7 +182,6 @@ pub enum State {
 
 pub struct Pet {
     pub variant: &'static Variant,
-    pub name: String,
     /// Horizontal centre of the sprite.
     pub x: f32,
     /// 0 = front row, higher = further back (drawn higher up and behind).
@@ -218,7 +191,6 @@ pub struct Pet {
     pub timer: u32,
     pub anim: u32,
     pub chasing: bool,
-    pub label_ttl: u32,
     pub seed: u64,
 }
 

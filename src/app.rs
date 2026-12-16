@@ -18,7 +18,7 @@ use crate::screen::{Cell, Grid, Screen};
 use crate::sprites::{Bank, Pose, Sprite};
 
 const TICK: Duration = Duration::from_millis(80);
-const HELP: &str = " pet · [c]at [d]og [a]xolotl [b]all [x] remove [n]ames [s]tyle [h]ide help [q]uit · click a pet to pet it ";
+const HELP: &str = " pet · [c]at [d]og [a]xolotl [b]all [x] remove [s]tyle [h]ide help [q]uit · click a pet to pet it ";
 
 /// How pets are drawn.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -58,7 +58,6 @@ pub struct App {
     pix: PixBank,
     style: Style,
     show_help: bool,
-    show_names: bool,
     tick: u64,
     /// Number of depth rows pets can walk on.
     lanes: u16,
@@ -67,7 +66,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(requests: &[(&'static Variant, Option<String>)], style: Style, w: u16, h: u16, embedded: bool) -> Self {
+    pub fn new(requests: &[&'static Variant], style: Style, w: u16, h: u16, embedded: bool) -> Self {
         let mut app = App {
             w,
             h,
@@ -79,13 +78,12 @@ impl App {
             pix: PixBank::new(),
             style,
             show_help: !embedded,
-            show_names: false,
             tick: 0,
             lanes: if embedded { 1 } else { 3 },
             embedded,
         };
-        for (variant, name) in requests {
-            app.spawn(variant, name.clone());
+        for variant in requests {
+            app.spawn(variant);
         }
         app
     }
@@ -111,10 +109,6 @@ impl App {
         };
     }
 
-    pub fn toggle_names(&mut self) {
-        self.show_names = !self.show_names;
-    }
-
     pub fn ball(&mut self) {
         self.throw_ball(None, None);
     }
@@ -123,18 +117,7 @@ impl App {
         self.h as i32 - 2
     }
 
-    pub fn spawn(&mut self, variant: &'static Variant, name: Option<String>) {
-        let species = variant.species;
-        let name = name.unwrap_or_else(|| {
-            // Prefer a name that is not already taken.
-            for _ in 0..10 {
-                let n = *self.rng.pick(species.names());
-                if !self.pets.iter().any(|p| p.name == n) {
-                    return n.to_string();
-                }
-            }
-            self.rng.pick(species.names()).to_string()
-        });
+    pub fn spawn(&mut self, variant: &'static Variant) {
         // Try a few random spots and keep the one furthest from other pets
         // in the same lane, so new arrivals don't pile on top of each other.
         let margin = 10.0;
@@ -154,7 +137,6 @@ impl App {
         }
         let pet = Pet {
             variant,
-            name,
             x: best.1,
             lane: best.2,
             facing_left: self.rng.chance(0.5),
@@ -162,7 +144,6 @@ impl App {
             timer: self.rng.range(20, 80),
             anim: self.rng.range(0, 100),
             chasing: false,
-            label_ttl: 40,
             seed: self.rng.next_u64(),
         };
         self.pets.push(pet);
@@ -171,7 +152,7 @@ impl App {
     pub fn spawn_random_of(&mut self, species: Species) {
         let vs: Vec<_> = variants_of(species).collect();
         let v = *self.rng.pick(&vs);
-        self.spawn(v, None);
+        self.spawn(v);
     }
 
     fn throw_ball(&mut self, x: Option<f32>, y: Option<f32>) {
@@ -300,7 +281,6 @@ impl App {
         let pet = &mut self.pets[i];
         pet.state = State::Happy;
         pet.timer = 30;
-        pet.label_ttl = 40;
         pet.chasing = false;
         self.hearts(x, top as f32 - 1.0);
     }
@@ -342,7 +322,6 @@ impl App {
             let ball = self.ball.as_ref().map(|b| (b.x, b.y));
             let pet = &mut self.pets[i];
             pet.anim = pet.anim.wrapping_add(1);
-            pet.label_ttl = pet.label_ttl.saturating_sub(1);
             let speed = pet.species().walk_speed();
 
             match (ball, pet.chasing) {
@@ -472,17 +451,6 @@ impl App {
             }
         }
 
-        // Name tags.
-        for &i in &order {
-            let pet = &self.pets[i];
-            if self.show_names || pet.label_ttl > 0 {
-                let (_, oy, _, _) = self.bbox(pet);
-                let label = &pet.name;
-                let lx = pet.x.round() as i32 - label.chars().count() as i32 / 2;
-                g.text(lx, oy - 1, label, pet.variant.main_color());
-            }
-        }
-
         if let Some(b) = &self.ball {
             g.put(b.x.round() as i32, b.y.round() as i32, '●', Color::AnsiValue(196));
         }
@@ -556,13 +524,12 @@ impl App {
                     KeyCode::Char('a') => self.spawn_random_of(Species::Axolotl),
                     KeyCode::Char('r') => {
                         let v = self.rng.pick(VARIANTS);
-                        self.spawn(v, None);
+                        self.spawn(v);
                     }
                     KeyCode::Char('b') | KeyCode::Char(' ') => self.throw_ball(None, None),
                     KeyCode::Char('x') | KeyCode::Backspace => {
                         self.pets.pop();
                     }
-                    KeyCode::Char('n') => self.toggle_names(),
                     KeyCode::Char('s') => self.toggle_style(),
                     KeyCode::Char('h') | KeyCode::Char('?') => self.show_help = !self.show_help,
                     _ => {}

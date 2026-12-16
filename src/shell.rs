@@ -84,25 +84,21 @@ impl vt100::Callbacks for Replies {
 
 /// Lines appended to the command file by `pet` running inside the shell.
 pub enum Command {
-    Spawn { species: Species, variant: &'static str, name: Option<String> },
+    Spawn { species: Species, variant: &'static str },
     Ball,
     Remove,
     Clear,
     Style,
-    Names,
 }
 
 impl Command {
     fn encode(&self) -> String {
         match self {
-            Command::Spawn { species, variant, name } => {
-                format!("spawn {} {} {}", species.name(), variant, name.as_deref().unwrap_or("")).trim_end().to_string()
-            }
+            Command::Spawn { species, variant } => format!("spawn {} {}", species.name(), variant),
             Command::Ball => "ball".into(),
             Command::Remove => "remove".into(),
             Command::Clear => "clear".into(),
             Command::Style => "style".into(),
-            Command::Names => "names".into(),
         }
     }
 
@@ -112,10 +108,9 @@ impl Command {
             Some("spawn") => {
                 let species = parts.next().and_then(Species::parse);
                 let key = parts.next();
-                let name = parts.next().map(|n| n.trim().to_string()).filter(|n| !n.is_empty());
                 if let (Some(species), Some(key)) = (species, key) {
                     if let Some(v) = find_variant(species, key) {
-                        app.spawn(v, name);
+                        app.spawn(v);
                     }
                 }
             }
@@ -123,7 +118,6 @@ impl Command {
             Some("remove") => app.remove_newest(),
             Some("clear") => app.clear(),
             Some("style") => app.toggle_style(),
-            Some("names") => app.toggle_names(),
             _ => {}
         }
     }
@@ -248,7 +242,7 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
 }
 
-pub fn run(requests: &[(&'static Variant, Option<String>)], style: Style, strip: u16) -> Result<i32, String> {
+pub fn run(requests: &[&'static Variant], style: Style, strip: u16) -> Result<i32, String> {
     if std::env::var_os(ENV).is_some() {
         return Err("you are already in a pet shell. Use `pet cat`, `pet dog` … to add pets here.".into());
     }
