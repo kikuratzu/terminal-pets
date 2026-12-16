@@ -4,16 +4,10 @@ Little pets that live in your terminal. They walk around, sit, blink, fall
 asleep (with floating `z`s), chase balls and love being clicked. It's like
 the "pets" plugins for IntelliJ / VS Code, but for your terminal.
 
-```
-                       Mochi                                 Rex
-                         /\_/\                           .--,
-                 /______( o.o )                      O--' o  \_______/      \\|       |//
-                  (______\_w_/                        \___._________)         \_.---._/
-                   \_\  /_/                               /_/    \_\         =( o   o )=
-                                                                               \  u  /
-                                                                             ~~`-----'
-▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
-```
+![pets in a terminal](assets/screenshot.png)
+
+Pets are drawn as **pixel art** by default (two pixels per character cell),
+or as classic **ASCII art** with `--ascii`.
 
 ## Install
 
@@ -38,6 +32,7 @@ pet axolotl
 pet 3 cats dog axolotl   # several at once
 pet zoo                  # one of every pet
 pet list                 # see every pet and variant
+pet cat --ascii          # old-school ASCII art
 ```
 
 ### Pets
@@ -72,12 +67,16 @@ pet zoo --pane 8         # pick the height
 | click space  | drop a ball there                        |
 | `x`          | remove the newest pet                    |
 | `n`          | show / hide name tags                    |
+| `s`          | switch between pixel art and ASCII art   |
 | `h`          | show / hide the help bar                 |
 | `q`, Esc     | quit                                     |
 
 ## Notes
 
-- Colours use the 256-colour palette, which almost every terminal supports.
+- Pixel art uses 24-bit colour when the terminal supports it and falls back
+  to the 256-colour palette otherwise (e.g. macOS Terminal.app).
+- The pixel art lives in `assets/pixel_pets.txt` as simple letter grids, so
+  it's easy to tweak or add new pets.
 - There is an unrelated snippet manager also called `pet`. If you have it,
   rename the binary in `Cargo.toml` (for example to `pets`).
 - `pet sprites` prints every animation frame, handy if you want to tweak the

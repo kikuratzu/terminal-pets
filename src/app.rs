@@ -7,17 +7,27 @@ use crossterm::event::{
     self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEventKind, KeyModifiers,
     MouseButton, MouseEventKind,
 };
-use crossterm::style::{Color, Print, ResetColor, SetForegroundColor};
+use crossterm::style::{Color, Print, ResetColor, SetBackgroundColor, SetForegroundColor};
 use crossterm::terminal::{self, EnterAlternateScreen, LeaveAlternateScreen};
 use crossterm::{cursor, execute, queue};
 
 use crate::pet::{variants_of, Pet, Species, State, Variant, VARIANTS};
+use crate::pixel::PixBank;
 use crate::rng::Rng;
 use crate::sprites::{Bank, Pose, Sprite};
 
 const TICK: Duration = Duration::from_millis(80);
 const LANES: u16 = 3;
-const HELP: &str = " pet · [c]at [d]og [a]xolotl [b]all [x] remove [n]ames [h]ide help [q]uit · click a pet to pet it ";
+const HELP: &str = " pet · [c]at [d]og [a]xolotl [b]all [x] remove [n]ames [s]tyle [h]ide help [q]uit · click a pet to pet it ";
+
+/// How pets are drawn.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Style {
+    /// Pixel art made of half-block characters (default).
+    Pixel,
+    /// Classic ASCII art.
+    Ascii,
+}
 
 pub struct Ball {
     x: f32,
@@ -41,9 +51,10 @@ struct Particle {
 struct Cell {
     ch: char,
     fg: Color,
+    bg: Color,
 }
 
-const BLANK: Cell = Cell { ch: ' ', fg: Color::Reset };
+const BLANK: Cell = Cell { ch: ' ', fg: Color::Reset, bg: Color::Reset };
 
 struct Grid {
     w: u16,
@@ -58,7 +69,7 @@ impl Grid {
 
     fn put(&mut self, x: i32, y: i32, ch: char, fg: Color) {
         if x >= 0 && y >= 0 && (x as u16) < self.w && (y as u16) < self.h {
-            self.cells[y as usize * self.w as usize + x as usize] = Cell { ch, fg };
+            self.cells[y as usize * self.w as usize + x as usize] = Cell { ch, fg, bg: Color::Reset };
         }
     }
 
@@ -77,6 +88,8 @@ pub struct App {
     particles: Vec<Particle>,
     rng: Rng,
     bank: Bank,
+    pix: PixBank,
+    style: Style,
     show_help: bool,
     show_names: bool,
     tick: u64,
@@ -84,7 +97,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(requests: &[(&'static Variant, Option<String>)]) -> io::Result<Self> {
+    pub fn new(requests: &[(&'static Variant, Option<String>)], style: Style) -> io::Result<Self> {
         let (w, h) = terminal::size()?;
         let mut app = App {
             w,
@@ -94,6 +107,8 @@ impl App {
             particles: Vec::new(),
             rng: Rng::new(),
             bank: Bank::new(),
+            pix: PixBank::new(),
+            style,
             show_help: true,
             show_names: false,
             tick: 0,
@@ -202,10 +217,21 @@ impl App {
         self.bank.get(pet.species(), pet.facing_left, self.pose_for(pet))
     }
 
-    /// Top-left corner of the pet's sprite on screen.
-    fn sprite_origin(&self, pet: &Pet, s: &Sprite) -> (i32, i32) {
+    /// The pet's on-screen box in terminal cells: (left, top, width, height).
+    fn bbox(&self, pet: &Pet) -> (i32, i32, i32, i32) {
+        let pose = self.pose_for(pet);
+        let (w, h) = match self.style {
+            Style::Ascii => {
+                let s = self.bank.get(pet.species(), pet.facing_left, pose);
+                (s.w, s.h)
+            }
+            Style::Pixel => {
+                let s = self.pix.get(pet.species(), pet.facing_left, pose);
+                (s.w, s.rows())
+            }
+        };
         let bottom = self.floor() - pet.lane as i32;
-        (pet.x.round() as i32 - s.w as i32 / 2, bottom - s.h as i32 + 1)
+        (pet.x.round() as i32 - w as i32 / 2, bottom - h as i32 + 1, w as i32, h as i32)
     }
 
     fn next_state(&mut self, i: usize) {
@@ -270,8 +296,7 @@ impl App {
     }
 
     fn make_happy(&mut self, i: usize) {
-        let s = self.sprite_for(&self.pets[i]).clone();
-        let (_, top) = self.sprite_origin(&self.pets[i], &s);
+        let (_, top, _, _) = self.bbox(&self.pets[i]);
         let x = self.pets[i].x;
         let pet = &mut self.pets[i];
         pet.state = State::Happy;
@@ -314,7 +339,7 @@ impl App {
 
         let mut caught = None;
         for i in 0..self.pets.len() {
-            let half = self.sprite_for(&self.pets[i]).w as f32 / 2.0;
+            let half = self.bbox(&self.pets[i]).2 as f32 / 2.0;
             let ball = self.ball.as_ref().map(|b| (b.x, b.y));
             let pet = &mut self.pets[i];
             pet.anim = pet.anim.wrapping_add(1);
@@ -365,8 +390,7 @@ impl App {
             // Little z's float up from sleeping pets.
             let pet = &self.pets[i];
             if pet.state == State::Sleep && (self.tick + pet.seed % 16) % 16 == 0 {
-                let s = self.sprite_for(pet).clone();
-                let (_, top) = self.sprite_origin(pet, &s);
+                let (_, top, _, _) = self.bbox(pet);
                 let dir = if pet.facing_left { -1.0 } else { 1.0 };
                 let big = (self.tick / 16) % 2 == 0;
                 self.particles.push(Particle {
@@ -406,9 +430,8 @@ impl App {
         let mut order: Vec<usize> = (0..self.pets.len()).collect();
         order.sort_by_key(|&i| self.pets[i].lane);
         order.into_iter().find(|&i| {
-            let s = self.sprite_for(&self.pets[i]);
-            let (ox, oy) = self.sprite_origin(&self.pets[i], s);
-            x >= ox && x < ox + s.w as i32 && y >= oy && y < oy + s.h as i32
+            let (ox, oy, w, h) = self.bbox(&self.pets[i]);
+            x >= ox && x < ox + w && y >= oy && y < oy + h
         })
     }
 
@@ -420,19 +443,24 @@ impl App {
             return self.flush(g, out);
         }
 
+        // Pets, back lanes first.
+        let mut order: Vec<usize> = (0..self.pets.len()).collect();
+        order.sort_by_key(|&i| std::cmp::Reverse(self.pets[i].lane));
+
+        if self.style == Style::Pixel {
+            self.draw_pixels(&mut g, &order);
+        }
+
         // Ground.
         let ground_y = self.h as i32 - 1;
         for x in 0..self.w as i32 {
             g.put(x, ground_y, '▔', Color::AnsiValue(240));
         }
 
-        // Pets, back lanes first.
-        let mut order: Vec<usize> = (0..self.pets.len()).collect();
-        order.sort_by_key(|&i| std::cmp::Reverse(self.pets[i].lane));
-        for &i in &order {
+        for &i in order.iter().filter(|_| self.style == Style::Ascii) {
             let pet = &self.pets[i];
             let s = self.sprite_for(pet);
-            let (ox, oy) = self.sprite_origin(pet, s);
+            let (ox, oy, _, _) = self.bbox(pet);
             for (r, row) in s.cells.iter().enumerate() {
                 for (c, cell) in row.iter().enumerate() {
                     if let Some(ch) = *cell {
@@ -447,8 +475,7 @@ impl App {
         for &i in &order {
             let pet = &self.pets[i];
             if self.show_names || pet.label_ttl > 0 {
-                let s = self.sprite_for(pet);
-                let (_, oy) = self.sprite_origin(pet, s);
+                let (_, oy, _, _) = self.bbox(pet);
                 let label = &pet.name;
                 let lx = pet.x.round() as i32 - label.chars().count() as i32 / 2;
                 g.text(lx, oy - 1, label, pet.variant.main_color());
@@ -475,6 +502,43 @@ impl App {
         self.flush(g, out)
     }
 
+    /// Paint pixel-art pets into the grid, two pixels per cell.
+    fn draw_pixels(&self, g: &mut Grid, order: &[usize]) {
+        let (w, h) = (g.w as usize, g.h as usize * 2);
+        let mut px: Vec<Option<Color>> = vec![None; w * h];
+        for &i in order {
+            let pet = &self.pets[i];
+            let s = self.pix.get(pet.species(), pet.facing_left, self.pose_for(pet));
+            let (ox, oy, _, _) = self.bbox(pet);
+            let py0 = oy * 2;
+            for y in 0..s.h {
+                for x in 0..s.w {
+                    let (sx, sy) = (ox + x as i32, py0 + y as i32);
+                    if sx < 0 || sy < 0 || sx as usize >= w || sy as usize >= h {
+                        continue;
+                    }
+                    if let Some(c) = s.color(pet.variant, x, y, pet.seed) {
+                        px[sy as usize * w + sx as usize] = Some(c);
+                    }
+                }
+            }
+        }
+        for row in 0..g.h as usize {
+            for x in 0..w {
+                let top = px[row * 2 * w + x];
+                let bot = px[(row * 2 + 1) * w + x];
+                let cell = match (top, bot) {
+                    (None, None) => continue,
+                    (Some(t), None) => Cell { ch: '▀', fg: t, bg: Color::Reset },
+                    (None, Some(b)) => Cell { ch: '▄', fg: b, bg: Color::Reset },
+                    (Some(t), Some(b)) if t == b => Cell { ch: '█', fg: t, bg: Color::Reset },
+                    (Some(t), Some(b)) => Cell { ch: '▀', fg: t, bg: b },
+                };
+                g.cells[row * w + x] = cell;
+            }
+        }
+    }
+
     /// Draw only the cells that changed since the last frame.
     fn flush(&mut self, g: Grid, out: &mut impl Write) -> io::Result<()> {
         let full = match &self.prev {
@@ -485,6 +549,7 @@ impl App {
             queue!(out, ResetColor, terminal::Clear(terminal::ClearType::All))?;
         }
         let mut last_fg = None;
+        let mut last_bg = None;
         for y in 0..g.h {
             let mut cursor_ok = false;
             for x in 0..g.w {
@@ -502,6 +567,10 @@ impl App {
                 if last_fg != Some(cell.fg) {
                     queue!(out, SetForegroundColor(cell.fg))?;
                     last_fg = Some(cell.fg);
+                }
+                if last_bg != Some(cell.bg) {
+                    queue!(out, SetBackgroundColor(cell.bg))?;
+                    last_bg = Some(cell.bg);
                 }
                 queue!(out, Print(cell.ch))?;
             }
@@ -530,6 +599,12 @@ impl App {
                         self.pets.pop();
                     }
                     KeyCode::Char('n') => self.show_names = !self.show_names,
+                    KeyCode::Char('s') => {
+                        self.style = match self.style {
+                            Style::Pixel => Style::Ascii,
+                            Style::Ascii => Style::Pixel,
+                        };
+                    }
                     KeyCode::Char('h') | KeyCode::Char('?') => self.show_help = !self.show_help,
                     _ => {}
                 }

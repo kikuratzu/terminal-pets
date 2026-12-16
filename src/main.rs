@@ -10,6 +10,7 @@
 
 mod app;
 mod pet;
+mod pixel;
 mod rng;
 mod sprites;
 
@@ -36,6 +37,7 @@ SPECIES:  cat, dog, axolotl   (plurals and 'axo' work too)
 
 OPTIONS:
     -n, --name <NAME>     name the pet that comes before this option
+        --ascii           draw classic ASCII art instead of pixel art
     -p, --pane [LINES]    inside tmux: open the pets in a small pane at the
                           bottom of the window so you can keep working
     -V, --version         print the version
@@ -51,6 +53,7 @@ KEYS (while running):
     c / d / a   add a cat / dog / axolotl      r   add a random pet
     b, space    throw a ball                   x   remove the newest pet
     n           toggle name tags               h   toggle the help bar
+    s           switch pixel art / ASCII art
     mouse       click a pet to pet it, click anywhere else to drop a ball
     q, Esc      quit
 ";
@@ -70,6 +73,8 @@ fn run(args: Vec<String>) -> Result<(), String> {
     let mut rng = Rng::new();
     let mut requests: Vec<Request> = Vec::new();
     let mut pane: Option<u16> = None;
+    let mut style = app::Style::Pixel;
+    let mut want_list = false;
     let mut pending_count: Option<u32> = None;
 
     let mut i = 0;
@@ -85,10 +90,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
                 println!("pet {}", env!("CARGO_PKG_VERSION"));
                 return Ok(());
             }
-            "list" | "ls" | "--list" => {
-                print_list();
-                return Ok(());
-            }
+            "list" | "ls" | "--list" => want_list = true,
             "sprites" => {
                 // Undocumented: dump every pose, handy when editing the art.
                 let color = std::io::stdout().is_terminal();
@@ -96,7 +98,12 @@ fn run(args: Vec<String>) -> Result<(), String> {
                     let v = variants_of(species).next().unwrap();
                     for pose in Pose::ALL {
                         println!("{} {}:", species.name(), pose.name());
-                        for l in app::sprite_lines(v, pose, color) {
+                        let lines = if color {
+                            pixel::sprite_lines(v, pose)
+                        } else {
+                            app::sprite_lines(v, pose, false)
+                        };
+                        for l in lines.into_iter().chain(app::sprite_lines(v, pose, color)) {
                             println!("  {l}");
                         }
                     }
@@ -112,6 +119,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
                 last.1 = Some(name.to_string());
                 i += 1;
             }
+            "--ascii" => style = app::Style::Ascii,
             "-p" | "--pane" => {
                 let lines = next.and_then(|n| n.parse::<u16>().ok());
                 if lines.is_some() {
@@ -154,6 +162,11 @@ fn run(args: Vec<String>) -> Result<(), String> {
         return Err("a count must be followed by a pet, e.g. `pet 3 cats`".into());
     }
 
+    if want_list {
+        print_list(style);
+        return Ok(());
+    }
+
     if let Some(lines) = pane {
         return open_tmux_pane(&args, lines);
     }
@@ -166,7 +179,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
         requests.push((rng.pick(VARIANTS), None));
     }
 
-    app::App::new(&requests).and_then(|a| a.run()).map_err(|e| e.to_string())
+    app::App::new(&requests, style).and_then(|a| a.run()).map_err(|e| e.to_string())
 }
 
 /// Re-run ourselves (minus --pane) in a new tmux pane at the bottom.
@@ -205,13 +218,17 @@ fn shell_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
 
-fn print_list() {
+fn print_list(style: app::Style) {
     let color = std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+    // Pixel art needs colour; without it, fall back to ASCII.
+    let pixels = color && style == app::Style::Pixel;
     for species in Species::ALL {
         let vs: Vec<_> = variants_of(species).collect();
         println!("\n{}", species.name().to_uppercase());
         // Print the variants side by side, sitting.
-        let arts: Vec<Vec<String>> = vs.iter().map(|v| app::sprite_lines(v, Pose::Sit, color)).collect();
+        let arts: Vec<Vec<String>> = vs.iter()
+            .map(|v| if pixels { pixel::sprite_lines(v, Pose::Sit) } else { app::sprite_lines(v, Pose::Sit, color) })
+            .collect();
         let height = arts.iter().map(|a| a.len()).max().unwrap_or(0);
         let width: usize = 16;
         for row in 0..height {
