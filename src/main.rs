@@ -51,7 +51,7 @@ SPECIES:  cat, dog, axolotl   (plurals and 'axo' work too)
 
 OPTIONS:
         --ascii           draw classic ASCII art instead of pixel art
-    -H, --height <LINES>  height of the pet strip in `pet shell` (default 6)
+    -H, --height <LINES>  height of the pet strip in `pet shell` (default 7)
     -p, --pane [LINES]    inside tmux: open the pets in a small pane at the
                           bottom of the window so you can keep working
     -V, --version         print the version
@@ -101,7 +101,7 @@ fn run(args: Vec<String>) -> Result<i32, String> {
     let mut style = app::Style::Pixel;
     let mut want_list = false;
     let mut want_shell = false;
-    let mut strip: u16 = 6;
+    let mut strip: u16 = 7;
     let mut actions: Vec<Action> = Vec::new();
     let mut pending_count: Option<u32> = None;
 

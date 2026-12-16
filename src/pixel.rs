@@ -125,8 +125,24 @@ impl PixBank {
             .iter()
             .map(|&s| {
                 let sit = find(s, "sit");
-                let blink: Vec<Vec<u8>> =
-                    sit.iter().map(|r| r.iter().map(|&c| if c == b'E' { b'D' } else { c }).collect()).collect();
+                // Blink: a tall eye closes to a line at its bottom pixel.
+                let blink: Vec<Vec<u8>> = sit
+                    .iter()
+                    .enumerate()
+                    .map(|(y, r)| {
+                        r.iter()
+                            .enumerate()
+                            .map(|(x, &c)| {
+                                let below = sit.get(y + 1).and_then(|n| n.get(x)).copied();
+                                match c {
+                                    b'E' if below == Some(b'E') => b'B',
+                                    b'E' => b'D',
+                                    c => c,
+                                }
+                            })
+                            .collect()
+                    })
+                    .collect();
                 // Same order as Pose.
                 let arts = [find(s, "walk0"), find(s, "walk1"), sit, blink, find(s, "sleep")];
                 let right = arts.iter().map(|a| finish(a, false)).collect();
@@ -186,7 +202,7 @@ impl Palette {
                     }
                 }
                 Pattern::Points(p) => {
-                    if y < 3 || y + 2 >= h {
+                    if y < 4 || y + 1 >= h {
                         p
                     } else {
                         self.body

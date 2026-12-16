@@ -8,98 +8,114 @@
 # The blink frame is made automatically (eyes replaced by dark shade).
 
 @cat walk0
-.......B...B
-B......BBSBB
-B......BEBEB
-.BSBSBSBBNBB
-.BBLLLLLBBB.
-.D.B...D.B..
-.D.B...D.B..
+.......B...B.
+.......BP.PB.
+B.....BBBBBBB
+.B....BEBSBEB
+.B....BELPLEB
+..BSBSBBLLLBB
+..BBLLLLBBBB.
+..D.B...D.B..
 
 @cat walk1
-.......B...B
-.B.....BBSBB
-B......BEBEB
-.BSBSBSBBNBB
-.BBLLLLLBBB.
-..DB....DB..
-..DB....DB..
+.......B...B.
+.......BP.PB.
+.B....BBBBBBB
+B.....BEBSBEB
+.B....BELPLEB
+..BSBSBBLLLBB
+..BBLLLLBBBB.
+...DB....DB..
 
 @cat sit
-.....B...B
-.....BBSBB
-.....BEBEB
-.....BBNBB
-B...BBBLL.
-B..BBBBLL.
-.BBBBBBLL.
+..B...B..
+..BP.PB..
+.BBBBBBB.
+.BEBSBEB.
+.BELPLEB.
+..BLLLB..
+B.BLLLB..
+.BBDBDB..
 
 @cat sleep
-.........B...B
-..BBSBSBBBBSBB
-.BBBBBBBBBDBDB
-BBBBBBBBBBBNBB
-BDBLLLLLLLBBB.
+........B...B.
+........BP.PB.
+.......BBBBBBB
+.......BDBSBDB
+...SBSBBBLPLBB
+BBBBBBBBBLLLB.
 
 @dog walk0
-.........BBB...
-B.......DBBBB..
-B.......DBBEBBN
-.BSSSSSSDBBBLL.
-.BBLLLLLLBBB...
-.D.B.....D.B...
-.D.B.....D.B...
+.......BBBBB.
+......DBBSBBD
+B.....DEBBBED
+.B....DELNLED
+..B...DBLLLBD
+..BBSSSBBBBB.
+..BBLLLLBBB..
+..D.B...D.B..
 
 @dog walk1
-.........BBB...
-.B......DBBBB..
-.B......DBBEBBN
-.BSSSSSSDBBBLL.
-.BBLLLLLLBBB...
-..DB.....DB....
-..DB.....DB....
+.......BBBBB.
+......DBBSBBD
+.B....DEBBBED
+.B....DELNLED
+..B...DBLLLBD
+..BBSSSBBBBB.
+..BBLLLLBBB..
+...DB....DB..
 
 @dog sit
-.....BBB...
-....DBBBB..
-....DBBEBBN
-....DBBBLL.
-B..BBBBLL..
-.B.BBBBLL..
-..BBBBBLL..
+..BBBBB..
+.DBBSBBD.
+.DEBBBED.
+.DELNLED.
+.DBLLLBD.
+..BLLLB..
+B.BLLLB..
+.BBDBDB..
 
 @dog sleep
-..........BBB...
-..BSSSSSSDBBBB..
-.BBBBBBBBDBBDBBN
-BBBBBBBBBBBBBLL.
-BBLLLLLLLLBBBB..
+........BBBBB.
+.......DBBSBBD
+.......DBBBBBD
+.......DEBBBED
+...SSSSDBLNLBD
+BBBBBBBBBLLLB.
 
 @axolotl walk0
-.......G.BBBB..
-......GGBBBBBB.
-BB.....GBEBBEB.
-.BBBBBBBBBBDDB.
-..BLLLLLLBBBB..
-..D.B...D.B....
+......G.......G.
+.......GBBBBBG..
+.....GGBBBBBBBGG
+B......BEBBBEB..
+.BB...GBBLDLBBG.
+..BBBBBBBBBBBB..
+...BLLLLLLLLB...
+...D.B....D.B...
 
 @axolotl walk1
-.......G.BBBB..
-......GGBBBBBB.
-.B.....GBEBBEB.
-BBBBBBBBBBBDDB.
-..BLLLLLLBBBB..
-...B.....B.....
+......G.......G.
+.......GBBBBBG..
+.....GGBBBBBBBGG
+.B.....BEBBBEB..
+B.B...GBBLDLBBG.
+..BBBBBBBBBBBB..
+...BLLLLLLLLB...
+....DB.....DB...
 
 @axolotl sit
-.......G.BBBB..
-......GGBBBBBB.
-BB.....GBEBBEB.
-.BBBBBBBBBBDDB.
-..BLLLLLLBBBB..
+......G.......G.
+.......GBBBBBG..
+.....GGBBBBBBBGG
+B......BEBBBEB..
+.BB...GBBLDLBBG.
+..BBBBBBBBBBBB..
+...BLLLLLLLLB...
 
 @axolotl sleep
-.......G.BBBB.
-BB....GGBBBBBB
-.BBBBBBGBDBBDB
-..BLLLLLBBDDB.
+......G.......G.
+.......GBBBBBG..
+.....GGBBBBBBBGG
+BB.....BDBBBDB..
+.BBBBBGBBLDLBBG.
+..BLLLLLLLLLLB..
