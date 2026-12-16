@@ -18,10 +18,17 @@ pub enum Pose {
     Sleep,
     /// Sleeping, breathing in: alternated with `Sleep`.
     Sleep2,
+    Stretch,
+    Scratch0,
+    Scratch1,
+    /// Crouched, ready to pounce on the yarn.
+    Play0,
+    /// Paw swipe at the yarn.
+    Play1,
 }
 
 impl Pose {
-    pub const ALL: [Pose; 10] = [
+    pub const ALL: [Pose; 15] = [
         Pose::Walk0,
         Pose::Walk1,
         Pose::Walk2,
@@ -32,6 +39,11 @@ impl Pose {
         Pose::Happy,
         Pose::Sleep,
         Pose::Sleep2,
+        Pose::Stretch,
+        Pose::Scratch0,
+        Pose::Scratch1,
+        Pose::Play0,
+        Pose::Play1,
     ];
 
     pub fn name(self) -> &'static str {
@@ -46,6 +58,11 @@ impl Pose {
             Pose::Happy => "happy",
             Pose::Sleep => "sleep",
             Pose::Sleep2 => "sleep (breathing)",
+            Pose::Stretch => "stretch",
+            Pose::Scratch0 => "scratch 1",
+            Pose::Scratch1 => "scratch 2",
+            Pose::Play0 => "play (crouch)",
+            Pose::Play1 => "play (swipe)",
         }
     }
 
@@ -252,7 +269,10 @@ impl Bank {
                 let r = raw(s);
                 // Same order as Pose; the ASCII art has fewer frames, so
                 // some poses reuse others.
-                let arts = [r.walk0, r.walk1, r.walk0, r.walk1, r.sit, r.sit, r.blink, r.sit, r.sleep, r.sleep];
+                let arts = [
+                    r.walk0, r.walk1, r.walk0, r.walk1, r.sit, r.sit, r.blink, r.sit, r.sleep, r.sleep, r.walk0, r.sit,
+                    r.blink, r.walk0, r.walk1,
+                ];
                 let right = arts.iter().map(|a| build(a, false)).collect();
                 let left = arts.iter().map(|a| build(a, true)).collect();
                 [right, left]

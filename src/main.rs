@@ -44,6 +44,7 @@ USAGE:
 INSIDE `pet shell`:
     pet cat, pet dog corgi, pet zoo …     call more pets into the strip
     pet ball                              throw a ball
+    pet yarn                              give the cats a ball of yarn
     pet bye                               send the newest pet away
     pet clear                             send all pets away
     pet style                             toggle pixel/ASCII art
@@ -54,7 +55,7 @@ SPECIES:  cat, dog, axolotl   (plurals and 'axo' work too)
 
 OPTIONS:
         --ascii           draw classic ASCII art instead of pixel art
-    -H, --height <LINES>  height of the pet strip in `pet shell` (default 7)
+    -H, --height <LINES>  height of the pet strip in `pet shell` (default 8)
     -p, --pane [LINES]    inside tmux: open the pets in a small pane at the
                           bottom of the window so you can keep working
     -V, --version         print the version
@@ -70,6 +71,7 @@ EXAMPLES:
 KEYS (while running):
     c / d / a   add a cat / dog / axolotl      r   add a random pet
     b, space    throw a ball                   x   remove the newest pet
+    y           give the cats a ball of yarn
     s           switch pixel art / ASCII art   h   toggle the help bar
     mouse       click a pet to pet it, click anywhere else to drop a ball
     q, Esc      quit
@@ -91,6 +93,7 @@ fn main() -> ExitCode {
 #[derive(Clone, Copy, PartialEq)]
 enum Action {
     Ball,
+    Yarn,
     Bye,
     Clear,
     Style,
@@ -104,7 +107,7 @@ fn run(args: Vec<String>) -> Result<i32, String> {
     let mut style = app::Style::Pixel;
     let mut want_list = false;
     let mut want_shell = false;
-    let mut strip: u16 = 7;
+    let mut strip: u16 = 8;
     let mut actions: Vec<Action> = Vec::new();
     let mut autostarted = false;
     let mut pending_count: Option<u32> = None;
@@ -156,6 +159,7 @@ fn run(args: Vec<String>) -> Result<i32, String> {
             }
             "--autostart" => autostarted = true,
             "ball" => actions.push(Action::Ball),
+            "yarn" | "string" => actions.push(Action::Yarn),
             "bye" | "remove" | "rm" => actions.push(Action::Bye),
             "clear" => actions.push(Action::Clear),
             "style" => actions.push(Action::Style),
@@ -291,6 +295,7 @@ fn talk_to_shell(
     for a in actions {
         cmds.push(match a {
             Action::Ball => C::Ball,
+            Action::Yarn => C::Yarn,
             Action::Bye => C::Remove,
             Action::Clear => C::Clear,
             Action::Style => C::Style,

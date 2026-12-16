@@ -12,13 +12,13 @@ use crossterm::terminal::{self, EnterAlternateScreen, LeaveAlternateScreen};
 use crossterm::{cursor, execute};
 
 use crate::pet::{variants_of, Pet, Species, State, Variant, VARIANTS};
-use crate::pixel::PixBank;
+use crate::pixel::{to_color, PixBank};
 use crate::rng::Rng;
 use crate::screen::{Cell, Grid, Screen};
 use crate::sprites::{Bank, Pose, Sprite};
 
 const TICK: Duration = Duration::from_millis(80);
-const HELP: &str = " pet · [c]at [d]og [a]xolotl [b]all [x] remove [s]tyle [h]ide help [q]uit · click a pet to pet it ";
+const HELP: &str = " pet · [c]at [d]og [a]xolotl [b]all [y]arn [x] remove [s]tyle [h]ide help [q]uit · click a pet to pet it ";
 
 /// How pets are drawn.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -37,6 +37,18 @@ pub struct Ball {
     ttl: u32,
 }
 
+/// A ball of yarn that cats bat around.
+pub struct Yarn {
+    x: f32,
+    y: f32,
+    vx: f32,
+    vy: f32,
+    /// Ticks until it's tidied away once nobody plays with it.
+    ttl: u32,
+    /// Distance rolled, for the rolling animation.
+    roll: f32,
+}
+
 struct Particle {
     x: f32,
     y: f32,
@@ -52,6 +64,7 @@ pub struct App {
     h: u16,
     pets: Vec<Pet>,
     ball: Option<Ball>,
+    yarn: Option<Yarn>,
     particles: Vec<Particle>,
     rng: Rng,
     bank: Bank,
@@ -72,6 +85,7 @@ impl App {
             h,
             pets: Vec::new(),
             ball: None,
+            yarn: None,
             particles: Vec::new(),
             rng: Rng::new(),
             bank: Bank::new(),
@@ -100,6 +114,7 @@ impl App {
     pub fn clear(&mut self) {
         self.pets.clear();
         self.ball = None;
+        self.yarn = None;
     }
 
     pub fn toggle_style(&mut self) {
@@ -107,6 +122,33 @@ impl App {
             Style::Pixel => Style::Ascii,
             Style::Ascii => Style::Pixel,
         };
+    }
+
+    /// Roll a ball of yarn in and send the nearest awake cat to play with it.
+    pub fn yarn(&mut self) {
+        let x = 4.0 + self.rng.f32() * (self.w as f32 - 8.0);
+        let cat = (0..self.pets.len())
+            .filter(|&i| self.pets[i].species() == Species::Cat && self.pets[i].state != State::Sleep)
+            .min_by_key(|&i| (self.pets[i].x - x).abs() as i32);
+        self.drop_yarn(x);
+        if let Some(i) = cat {
+            self.start_play(i);
+        }
+    }
+
+    fn drop_yarn(&mut self, x: f32) {
+        let top = if self.embedded { 0.0 } else { 2.0 };
+        let vx = (self.rng.f32() - 0.5) * 1.2;
+        self.yarn = Some(Yarn { x, y: top, vx, vy: 0.0, ttl: 600, roll: 0.0 });
+    }
+
+    fn start_play(&mut self, i: usize) {
+        let pet = &mut self.pets[i];
+        pet.state = State::Play;
+        pet.lane = 0; // the yarn rolls along the front row
+        pet.timer = 400;
+        pet.bats = 0;
+        pet.swipe = 0;
     }
 
     pub fn ball(&mut self) {
@@ -144,6 +186,8 @@ impl App {
             timer: self.rng.range(20, 80),
             anim: self.rng.range(0, 100),
             chasing: false,
+            swipe: 0,
+            bats: 0,
             seed: self.rng.next_u64(),
         };
         self.pets.push(pet);
@@ -179,6 +223,25 @@ impl App {
             }
             State::Stand => Pose::Walk0,
             State::Happy => Pose::Happy,
+            State::Stretch => Pose::Stretch,
+            State::Scratch => {
+                if (pet.anim / 3) % 2 == 0 {
+                    Pose::Scratch0
+                } else {
+                    Pose::Scratch1
+                }
+            }
+            State::Play => {
+                if pet.swipe > 0 {
+                    Pose::Play1
+                } else if self.yarn.as_ref().map(|y| (y.x - pet.x).abs() > 9.0).unwrap_or(false) {
+                    // Trotting after the yarn.
+                    const CYCLE: [Pose; 4] = [Pose::Walk0, Pose::Walk1, Pose::Walk2, Pose::Walk3];
+                    CYCLE[((pet.x / 1.2).floor() as i64).rem_euclid(4) as usize]
+                } else {
+                    Pose::Play0
+                }
+            }
             State::Sit => {
                 let t = pet.anim;
                 if t % 45 < 3 {
@@ -235,17 +298,23 @@ impl App {
         let pet = &self.pets[i];
         let (state, lo, hi) = match pet.state {
             State::Walk => {
-                if r < 0.35 {
+                if r < 0.3 {
                     (State::Sit, 40, 140)
-                } else if r < 0.55 {
+                } else if r < 0.48 {
                     (State::Stand, 12, 40)
+                } else if r < 0.56 {
+                    (State::Stretch, 22, 30)
+                } else if r < 0.64 && pet.species() == Species::Cat && self.yarn.is_none() {
+                    (State::Play, 400, 400)
                 } else {
                     (State::Walk, 30, 120)
                 }
             }
             State::Stand => {
-                if r < 0.7 {
+                if r < 0.6 {
                     (State::Walk, 30, 120)
+                } else if r < 0.7 {
+                    (State::Stretch, 22, 30)
                 } else {
                     (State::Sit, 40, 140)
                 }
@@ -258,14 +327,35 @@ impl App {
                 }
             }
             State::Sleep => {
+                // Waking up: usually with a good stretch.
                 if r < 0.6 {
+                    (State::Stretch, 22, 30)
+                } else if r < 0.8 {
                     (State::Walk, 30, 120)
                 } else {
                     (State::Sit, 40, 100)
                 }
             }
-            State::Happy | State::Run => (State::Walk, 30, 100),
+            State::Stretch | State::Happy | State::Run => (State::Walk, 30, 100),
+            State::Scratch => (State::Walk, 30, 100),
+            State::Play => (State::Sit, 40, 120),
         };
+        if state == State::Play {
+            // A cat decided to play: roll some yarn out in front of it.
+            let dir = if pet.facing_left { -1.0 } else { 1.0 };
+            let x = (pet.x + dir * 12.0).clamp(3.0, self.w as f32 - 3.0);
+            self.drop_yarn(x);
+            self.start_play(i);
+            return;
+        }
+        if self.pets[i].state == State::Scratch {
+            // Done scratching: walk away from the wall.
+            let pet = &mut self.pets[i];
+            pet.facing_left = !pet.facing_left;
+            pet.state = State::Walk;
+            pet.timer = self.rng.range(30, 100);
+            return;
+        }
         let pet = &mut self.pets[i];
         if state == State::Walk && pet.state != State::Walk || r > 0.8 {
             // Starting a stroll (or just changing its mind): maybe turn around.
@@ -332,6 +422,39 @@ impl App {
             self.ball = None;
         }
 
+        // Yarn physics: rolls, bounces a little, and slows down.
+        let mut yarn_gone = false;
+        if let Some(y) = &mut self.yarn {
+            y.vy += 0.3;
+            y.x += y.vx;
+            y.y += y.vy;
+            y.roll += y.vx.abs();
+            if y.y >= floor {
+                y.y = floor;
+                y.vy = if y.vy.abs() < 0.8 { 0.0 } else { -y.vy * 0.4 };
+                y.vx *= 0.88;
+                if y.vx.abs() < 0.05 {
+                    y.vx = 0.0;
+                }
+            }
+            if y.x < 2.0 {
+                y.x = 2.0;
+                y.vx = -y.vx * 0.6;
+            }
+            if y.x > w - 3.0 {
+                y.x = w - 3.0;
+                y.vx = -y.vx * 0.6;
+            }
+            let played = self.pets.iter().any(|p| p.state == State::Play);
+            if !played {
+                y.ttl = y.ttl.saturating_sub(4);
+            }
+            yarn_gone = y.ttl == 0;
+        }
+        if yarn_gone {
+            self.yarn = None;
+        }
+
         let mut caught = None;
         for i in 0..self.pets.len() {
             let half = self.bbox(&self.pets[i]).2 as f32 / 2.0;
@@ -363,14 +486,61 @@ impl App {
                 _ => {}
             }
 
+            if pet.state == State::Play {
+                match &mut self.yarn {
+                    None => {
+                        pet.state = State::Stand;
+                        pet.timer = 10;
+                    }
+                    Some(y) => {
+                        pet.swipe = pet.swipe.saturating_sub(1);
+                        let dx = y.x - pet.x;
+                        if pet.swipe == 0 {
+                            pet.facing_left = dx < 0.0;
+                        }
+                        let dir = if pet.facing_left { -1.0 } else { 1.0 };
+                        // Where the front paw lands.
+                        let paw = pet.x + dir * (half - 1.0);
+                        let gap = (y.x - paw) * dir;
+                        let resting = y.vx.abs() < 0.4 && y.y >= floor - 0.5;
+                        if gap > 1.5 || gap < -half {
+                            // Trot after it.
+                            let step = (speed * 1.8).min(gap.abs());
+                            pet.x += step * dx.signum();
+                        } else if pet.swipe == 0 && resting && pet.anim % 6 == 0 {
+                            // Wind up... and bat it!
+                            pet.swipe = 4;
+                            pet.bats += 1;
+                            let far = self.rng.chance(0.3);
+                            y.vx = dir * (0.6 + self.rng.f32() * if far { 1.8 } else { 0.8 });
+                            y.vy = -(0.4 + self.rng.f32() * 1.2);
+                        }
+                        if pet.bats >= 6 && pet.swipe == 0 {
+                            pet.timer = 0; // had enough fun
+                        }
+                    }
+                }
+            }
+
+            if pet.state == State::Scratch {
+                // Stay pressed against the wall.
+                pet.x = if pet.facing_left { half } else { w - half };
+            }
+
             if pet.state == State::Walk {
                 pet.x += if pet.facing_left { -speed } else { speed };
-                if pet.x - half < 0.0 {
-                    pet.x = half;
-                    pet.facing_left = false;
-                } else if pet.x + half > w {
-                    pet.x = w - half;
-                    pet.facing_left = true;
+                let at_left = pet.x - half < 0.0;
+                let at_right = pet.x + half > w;
+                if at_left || at_right {
+                    pet.x = if at_left { half } else { w - half };
+                    if pet.species() == Species::Cat && self.rng.chance(0.5) {
+                        // Reached the edge of the screen: sharpen those claws.
+                        pet.facing_left = at_left;
+                        pet.state = State::Scratch;
+                        pet.timer = self.rng.range(35, 60);
+                    } else {
+                        pet.facing_left = at_right;
+                    }
                 }
             }
             pet.x = pet.x.clamp(half.min(w / 2.0), (w - half).max(w / 2.0));
@@ -395,6 +565,25 @@ impl App {
                     ch: if big { 'Z' } else { 'z' },
                     color: Color::AnsiValue(153),
                     ttl: 28,
+                });
+            }
+        }
+
+        // Scratch marks on the edge of the screen.
+        for i in 0..self.pets.len() {
+            let pet = &self.pets[i];
+            if pet.state == State::Scratch && pet.anim % 6 == 0 {
+                let (_, top, _, _) = self.bbox(pet);
+                let x = if pet.facing_left { 0.0 } else { w - 1.0 };
+                let y = top as f32 + self.rng.range(0, 3) as f32;
+                self.particles.push(Particle {
+                    x,
+                    y,
+                    vx: 0.0,
+                    vy: 0.0,
+                    ch: if pet.facing_left { '\\' } else { '/' },
+                    color: Color::AnsiValue(180),
+                    ttl: 70,
                 });
             }
         }
@@ -470,6 +659,9 @@ impl App {
         if let Some(b) = &self.ball {
             g.put(b.x.round() as i32, b.y.round() as i32, '●', Color::AnsiValue(196));
         }
+        if let (Some(y), Style::Ascii) = (&self.yarn, self.style) {
+            g.put(y.x.round() as i32, y.y.round() as i32, '@', Color::AnsiValue(168));
+        }
 
         for p in &self.particles {
             g.put(p.x.round() as i32, p.y.round() as i32, p.ch, p.color);
@@ -512,6 +704,35 @@ impl App {
                 }
             }
         }
+        if let Some(yarn) = &self.yarn {
+            // A 4x4 ball of yarn with a loose bit of string trailing behind.
+            const BALL: [&str; 4] = [".AA.", "ABAA", "AABA", ".AA."];
+            const BALL2: [&str; 4] = [".AA.", "AABA", "ABAA", ".AA."];
+            let art = if (yarn.roll as i64 / 2) % 2 == 0 { BALL } else { BALL2 };
+            let (main, dark) = (to_color(0xd9506f), to_color(0x9e3350));
+            let cx = yarn.x.round() as i32 - 2;
+            let bottom = yarn.y.round() as i32 * 2 + 1;
+            let mut put = |x: i32, y: i32, c: Color| {
+                if x >= 0 && y >= 0 && (x as usize) < w && (y as usize) < h {
+                    px[y as usize * w + x as usize] = Some(c);
+                }
+            };
+            for (r, line) in art.iter().enumerate() {
+                for (c, ch) in line.chars().enumerate() {
+                    let col = match ch {
+                        'A' => main,
+                        'B' => dark,
+                        _ => continue,
+                    };
+                    put(cx + c as i32, bottom - 3 + r as i32, col);
+                }
+            }
+            let back = if yarn.vx > 0.0 { -1 } else { 4 };
+            let step = if yarn.vx > 0.0 { -1 } else { 1 };
+            for k in 0..3 {
+                put(cx + back + k * step, bottom - (k % 2), main);
+            }
+        }
         for row in 0..g.h as usize {
             for x in 0..w {
                 let top = px[row * 2 * w + x];
@@ -543,6 +764,7 @@ impl App {
                         self.spawn(v);
                     }
                     KeyCode::Char('b') | KeyCode::Char(' ') => self.throw_ball(None, None),
+                    KeyCode::Char('y') => self.yarn(),
                     KeyCode::Char('x') | KeyCode::Backspace => {
                         self.pets.pop();
                     }

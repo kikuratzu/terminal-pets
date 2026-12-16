@@ -1,9 +1,9 @@
 # terminal-pets 🐾
 
 Little pets that live in your terminal. They walk around, sit and wag their
-tails, blink, fall asleep (breathing, with floating `z`s), chase balls and
-hop with joy when they catch one or get clicked. It's like
-the "pets" plugins for IntelliJ / VS Code, but for your terminal.
+tails, stretch, fall asleep (breathing, with floating `z`s), chase balls and
+hop with joy when they catch one. Cats also sharpen their claws on the edges
+of the screen and play with a ball of yarn.
 
 ![pets in a terminal](assets/demo.gif)
 
@@ -39,6 +39,7 @@ screen:
 pet dog corgi            # call another pet down
 pet zoo                  # everyone!
 pet ball                 # throw a ball
+pet yarn                 # give the cats a ball of yarn
 pet bye                  # send the newest pet away
 pet clear                # send them all away
 pet style                # switch pixel art / ASCII art
@@ -46,7 +47,7 @@ exit                     # leave, like any shell
 ```
 
 - Start with specific pets: `pet shell cat calico dog husky`
-- Make the strip taller or shorter: `pet shell --height 10` (default 7)
+- Make the strip taller or shorter: `pet shell --height 10` (default 8)
 - Scroll back through output with **Shift+PageUp / Shift+PageDown**
 
 ### Pets in every new terminal
@@ -112,6 +113,7 @@ pet zoo --pane 8         # pick the height
 | `c` `d` `a`  | add a cat / dog / axolotl                |
 | `r`          | add a random pet                         |
 | `b`, space   | throw a ball (dogs always chase it)      |
+| `y`          | give the cats a ball of yarn             |
 | click a pet  | pet it ♥                                 |
 | click space  | drop a ball there                        |
 | `x`          | remove the newest pet                    |

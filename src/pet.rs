@@ -178,6 +178,12 @@ pub enum State {
     Sit,
     Sleep,
     Happy,
+    /// Front legs stretched forward, rear up.
+    Stretch,
+    /// Clawing at the edge of the screen (cats).
+    Scratch,
+    /// Batting a ball of yarn around (cats).
+    Play,
 }
 
 pub struct Pet {
@@ -191,6 +197,10 @@ pub struct Pet {
     pub timer: u32,
     pub anim: u32,
     pub chasing: bool,
+    /// Ticks left in the current paw swipe while playing with yarn.
+    pub swipe: u32,
+    /// How many times the yarn was batted in this play session.
+    pub bats: u32,
     pub seed: u64,
 }
 

@@ -86,6 +86,7 @@ impl vt100::Callbacks for Replies {
 pub enum Command {
     Spawn { species: Species, variant: &'static str },
     Ball,
+    Yarn,
     Remove,
     Clear,
     Style,
@@ -96,6 +97,7 @@ impl Command {
         match self {
             Command::Spawn { species, variant } => format!("spawn {} {}", species.name(), variant),
             Command::Ball => "ball".into(),
+            Command::Yarn => "yarn".into(),
             Command::Remove => "remove".into(),
             Command::Clear => "clear".into(),
             Command::Style => "style".into(),
@@ -115,6 +117,7 @@ impl Command {
                 }
             }
             Some("ball") => app.ball(),
+            Some("yarn") => app.yarn(),
             Some("remove") => app.remove_newest(),
             Some("clear") => app.clear(),
             Some("style") => app.toggle_style(),

@@ -139,6 +139,7 @@ impl PixBank {
                             .map(|(x, &c)| {
                                 let below = sit.get(y + 1).and_then(|n| n.get(x)).copied();
                                 match c {
+                                    b'W' => b'B',
                                     b'E' if below == Some(b'E') => b'B',
                                     b'E' => b'D',
                                     c => c,
@@ -159,6 +160,11 @@ impl PixBank {
                     find_or(s, "happy", "sit"),
                     find(s, "sleep"),
                     find_or(s, "sleep2", "sleep"),
+                    find_or(s, "stretch", "walk0"),
+                    find_or(s, "scratch0", "sit"),
+                    find_or(s, "scratch1", "sit"),
+                    find_or(s, "play0", "walk0"),
+                    find_or(s, "play1", "walk1"),
                 ];
                 let right = arts.iter().map(|a| finish(a, false)).collect();
                 let left = arts.iter().map(|a| finish(a, true)).collect();
@@ -217,7 +223,7 @@ impl Palette {
                     }
                 }
                 Pattern::Points(p) => {
-                    if y < 4 || y + 1 >= h {
+                    if y < 4 || y + 2 >= h {
                         p
                     } else {
                         self.body
@@ -230,6 +236,7 @@ impl Palette {
             b'N' => self.nose,
             b'P' => self.pink,
             b'G' => self.gill,
+            b'W' => 0xfafafa,
             b'K' => darken(self.body, 0.35),
             _ => 0xff00ff,
         }
