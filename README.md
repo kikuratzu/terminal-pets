@@ -19,7 +19,50 @@ cargo install --path .
 
 That installs the command **`pet`**.
 
-## Usage
+## Keep using your terminal while the pets play: `pet shell`
+
+```bash
+pet shell
+```
+
+This starts your normal shell with a strip at the bottom where the pets
+live. You type commands exactly as before; the pets walk, sit and nap
+underneath.
+
+![pet shell](assets/shell.png)
+
+Inside a pet shell, `pet` talks to the strip instead of taking over the
+screen:
+
+```bash
+pet dog corgi            # call another pet down
+pet zoo                  # everyone!
+pet ball                 # throw a ball
+pet bye                  # send the newest pet away
+pet clear                # send them all away
+pet style                # switch pixel art / ASCII art
+pet names                # show / hide name tags
+exit                     # leave, like any shell
+```
+
+- Start with specific pets: `pet shell cat calico dog husky`
+- Make the strip taller or shorter: `pet shell --height 10` (default 8)
+- Scroll back through output with **Shift+PageUp / Shift+PageDown**
+- Want pets every time you open a terminal? Add this to the end of your
+  `~/.bashrc` or `~/.zshrc`:
+
+  ```bash
+  [ -z "$PET_SHELL" ] && command -v pet >/dev/null && pet shell
+  ```
+
+  (Type `exit` to leave the pet shell; you're then in your normal shell.)
+
+`pet shell` works on macOS and Linux. It runs your shell inside a small
+terminal emulator, like tmux does, so programs like vim, less and htop work
+in it. Your terminal's own mouse scrolling won't scroll the shell's history;
+use Shift+PageUp instead.
+
+## Full-screen playground
 
 The command reads like a sentence: **`pet <animal> [variant]`**.
 
@@ -46,7 +89,7 @@ pet cat --ascii          # old-school ASCII art
 A variant name on its own works too (`pet husky`), and so do plurals and
 short forms (`cats`, `puppy`, `axo`).
 
-### Keep working while your pets play (tmux)
+### tmux
 
 Inside tmux, add `--pane` and the pets get their own small pane at the bottom
 of the window while you keep using your shell:

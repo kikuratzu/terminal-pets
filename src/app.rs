@@ -1,23 +1,23 @@
 //! The playground: world simulation, rendering and the event loop.
 
-use std::io::{self, Write};
+use std::io;
 use std::time::{Duration, Instant};
 
 use crossterm::event::{
     self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEventKind, KeyModifiers,
     MouseButton, MouseEventKind,
 };
-use crossterm::style::{Color, Print, ResetColor, SetBackgroundColor, SetForegroundColor};
+use crossterm::style::{Color, ResetColor};
 use crossterm::terminal::{self, EnterAlternateScreen, LeaveAlternateScreen};
-use crossterm::{cursor, execute, queue};
+use crossterm::{cursor, execute};
 
 use crate::pet::{variants_of, Pet, Species, State, Variant, VARIANTS};
 use crate::pixel::PixBank;
 use crate::rng::Rng;
+use crate::screen::{Cell, Grid, Screen};
 use crate::sprites::{Bank, Pose, Sprite};
 
 const TICK: Duration = Duration::from_millis(80);
-const LANES: u16 = 3;
 const HELP: &str = " pet · [c]at [d]og [a]xolotl [b]all [x] remove [n]ames [s]tyle [h]ide help [q]uit · click a pet to pet it ";
 
 /// How pets are drawn.
@@ -47,39 +47,6 @@ struct Particle {
     ttl: u32,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-struct Cell {
-    ch: char,
-    fg: Color,
-    bg: Color,
-}
-
-const BLANK: Cell = Cell { ch: ' ', fg: Color::Reset, bg: Color::Reset };
-
-struct Grid {
-    w: u16,
-    h: u16,
-    cells: Vec<Cell>,
-}
-
-impl Grid {
-    fn new(w: u16, h: u16) -> Self {
-        Grid { w, h, cells: vec![BLANK; w as usize * h as usize] }
-    }
-
-    fn put(&mut self, x: i32, y: i32, ch: char, fg: Color) {
-        if x >= 0 && y >= 0 && (x as u16) < self.w && (y as u16) < self.h {
-            self.cells[y as usize * self.w as usize + x as usize] = Cell { ch, fg, bg: Color::Reset };
-        }
-    }
-
-    fn text(&mut self, x: i32, y: i32, s: &str, fg: Color) {
-        for (i, ch) in s.chars().enumerate() {
-            self.put(x + i as i32, y, ch, fg);
-        }
-    }
-}
-
 pub struct App {
     w: u16,
     h: u16,
@@ -93,12 +60,14 @@ pub struct App {
     show_help: bool,
     show_names: bool,
     tick: u64,
-    prev: Option<Grid>,
+    /// Number of depth rows pets can walk on.
+    lanes: u16,
+    /// Living in a strip under a shell (`pet shell`) rather than full screen.
+    embedded: bool,
 }
 
 impl App {
-    pub fn new(requests: &[(&'static Variant, Option<String>)], style: Style) -> io::Result<Self> {
-        let (w, h) = terminal::size()?;
+    pub fn new(requests: &[(&'static Variant, Option<String>)], style: Style, w: u16, h: u16, embedded: bool) -> Self {
         let mut app = App {
             w,
             h,
@@ -109,15 +78,45 @@ impl App {
             bank: Bank::new(),
             pix: PixBank::new(),
             style,
-            show_help: true,
+            show_help: !embedded,
             show_names: false,
             tick: 0,
-            prev: None,
+            lanes: if embedded { 1 } else { 3 },
+            embedded,
         };
         for (variant, name) in requests {
             app.spawn(variant, name.clone());
         }
-        Ok(app)
+        app
+    }
+
+    pub fn resize(&mut self, w: u16, h: u16) {
+        self.w = w;
+        self.h = h;
+    }
+
+    pub fn remove_newest(&mut self) {
+        self.pets.pop();
+    }
+
+    pub fn clear(&mut self) {
+        self.pets.clear();
+        self.ball = None;
+    }
+
+    pub fn toggle_style(&mut self) {
+        self.style = match self.style {
+            Style::Pixel => Style::Ascii,
+            Style::Ascii => Style::Pixel,
+        };
+    }
+
+    pub fn toggle_names(&mut self) {
+        self.show_names = !self.show_names;
+    }
+
+    pub fn ball(&mut self) {
+        self.throw_ball(None, None);
     }
 
     fn floor(&self) -> i32 {
@@ -143,7 +142,7 @@ impl App {
         let mut best = (f32::MIN, 0.0, 0u16);
         for _ in 0..12 {
             let x = margin + self.rng.f32() * span;
-            let lane = self.rng.range(0, LANES as u32 - 1) as u16;
+            let lane = self.rng.range(0, self.lanes as u32 - 1) as u16;
             let gap = self
                 .pets
                 .iter()
@@ -169,7 +168,7 @@ impl App {
         self.pets.push(pet);
     }
 
-    fn spawn_random_of(&mut self, species: Species) {
+    pub fn spawn_random_of(&mut self, species: Species) {
         let vs: Vec<_> = variants_of(species).collect();
         let v = *self.rng.pick(&vs);
         self.spawn(v, None);
@@ -295,7 +294,7 @@ impl App {
         }
     }
 
-    fn make_happy(&mut self, i: usize) {
+    pub fn make_happy(&mut self, i: usize) {
         let (_, top, _, _) = self.bbox(&self.pets[i]);
         let x = self.pets[i].x;
         let pet = &mut self.pets[i];
@@ -306,7 +305,7 @@ impl App {
         self.hearts(x, top as f32 - 1.0);
     }
 
-    fn update(&mut self) {
+    pub fn update(&mut self) {
         self.tick += 1;
         let floor = self.floor() as f32;
         let w = self.w as f32;
@@ -425,7 +424,7 @@ impl App {
         self.particles.retain(|p| p.ttl > 0 && p.y >= 0.0);
     }
 
-    fn pet_at(&self, x: i32, y: i32) -> Option<usize> {
+    pub fn pet_at(&self, x: i32, y: i32) -> Option<usize> {
         // Front-most pet first.
         let mut order: Vec<usize> = (0..self.pets.len()).collect();
         order.sort_by_key(|&i| self.pets[i].lane);
@@ -435,12 +434,14 @@ impl App {
         })
     }
 
-    fn render(&mut self, out: &mut impl Write) -> io::Result<()> {
+    /// Draw the playground into a fresh grid of the app's size.
+    pub fn draw(&self) -> Grid {
         let mut g = Grid::new(self.w, self.h);
 
-        if self.w < 24 || self.h < 8 {
+        let min_h = if self.embedded { 4 } else { 8 };
+        if self.w < 24 || self.h < min_h {
             g.text(0, 0, "terminal too small for pets :(", Color::AnsiValue(244));
-            return self.flush(g, out);
+            return g;
         }
 
         // Pets, back lanes first.
@@ -493,13 +494,17 @@ impl App {
         if self.show_help {
             let txt: String = HELP.chars().take(self.w as usize).collect();
             g.text(0, 0, &txt, Color::AnsiValue(244));
-            if self.pets.is_empty() {
-                let msg = "no pets yet: press c, d or a to spawn one";
-                g.text((self.w as i32 - msg.len() as i32) / 2, self.h as i32 / 2, msg, Color::AnsiValue(250));
-            }
+        }
+        if self.pets.is_empty() {
+            let msg = if self.embedded {
+                "no pets here yet: type `pet cat`, `pet dog` or `pet axolotl` to call one"
+            } else {
+                "no pets yet: press c, d or a to spawn one"
+            };
+            g.text((self.w as i32 - msg.len() as i32) / 2, self.h as i32 / 2, msg, Color::AnsiValue(244));
         }
 
-        self.flush(g, out)
+        g
     }
 
     /// Paint pixel-art pets into the grid, two pixels per cell.
@@ -529,55 +534,14 @@ impl App {
                 let bot = px[(row * 2 + 1) * w + x];
                 let cell = match (top, bot) {
                     (None, None) => continue,
-                    (Some(t), None) => Cell { ch: '▀', fg: t, bg: Color::Reset },
-                    (None, Some(b)) => Cell { ch: '▄', fg: b, bg: Color::Reset },
-                    (Some(t), Some(b)) if t == b => Cell { ch: '█', fg: t, bg: Color::Reset },
-                    (Some(t), Some(b)) => Cell { ch: '▀', fg: t, bg: b },
+                    (Some(t), None) => Cell::plain('▀', t, Color::Reset),
+                    (None, Some(b)) => Cell::plain('▄', b, Color::Reset),
+                    (Some(t), Some(b)) if t == b => Cell::plain('█', t, Color::Reset),
+                    (Some(t), Some(b)) => Cell::plain('▀', t, b),
                 };
                 g.cells[row * w + x] = cell;
             }
         }
-    }
-
-    /// Draw only the cells that changed since the last frame.
-    fn flush(&mut self, g: Grid, out: &mut impl Write) -> io::Result<()> {
-        let full = match &self.prev {
-            Some(p) => p.w != g.w || p.h != g.h,
-            None => true,
-        };
-        if full {
-            queue!(out, ResetColor, terminal::Clear(terminal::ClearType::All))?;
-        }
-        let mut last_fg = None;
-        let mut last_bg = None;
-        for y in 0..g.h {
-            let mut cursor_ok = false;
-            for x in 0..g.w {
-                let idx = y as usize * g.w as usize + x as usize;
-                let cell = g.cells[idx];
-                let changed = full || self.prev.as_ref().map(|p| p.cells[idx] != cell).unwrap_or(true);
-                if !changed {
-                    cursor_ok = false;
-                    continue;
-                }
-                if !cursor_ok {
-                    queue!(out, cursor::MoveTo(x, y))?;
-                    cursor_ok = true;
-                }
-                if last_fg != Some(cell.fg) {
-                    queue!(out, SetForegroundColor(cell.fg))?;
-                    last_fg = Some(cell.fg);
-                }
-                if last_bg != Some(cell.bg) {
-                    queue!(out, SetBackgroundColor(cell.bg))?;
-                    last_bg = Some(cell.bg);
-                }
-                queue!(out, Print(cell.ch))?;
-            }
-        }
-        out.flush()?;
-        self.prev = Some(g);
-        Ok(())
     }
 
     /// Returns false when the user wants to quit.
@@ -598,13 +562,8 @@ impl App {
                     KeyCode::Char('x') | KeyCode::Backspace => {
                         self.pets.pop();
                     }
-                    KeyCode::Char('n') => self.show_names = !self.show_names,
-                    KeyCode::Char('s') => {
-                        self.style = match self.style {
-                            Style::Pixel => Style::Ascii,
-                            Style::Ascii => Style::Pixel,
-                        };
-                    }
+                    KeyCode::Char('n') => self.toggle_names(),
+                    KeyCode::Char('s') => self.toggle_style(),
                     KeyCode::Char('h') | KeyCode::Char('?') => self.show_help = !self.show_help,
                     _ => {}
                 }
@@ -618,18 +577,16 @@ impl App {
                     }
                 }
             }
-            Event::Resize(w, h) => {
-                self.w = w;
-                self.h = h;
-                self.prev = None;
-            }
+            Event::Resize(w, h) => self.resize(w, h),
             _ => {}
         }
         true
     }
 
+    /// Run full screen until the user quits.
     pub fn run(mut self) -> io::Result<()> {
         let mut out = io::stdout();
+        let mut screen = Screen::default();
         terminal::enable_raw_mode()?;
         execute!(out, EnterAlternateScreen, cursor::Hide, EnableMouseCapture)?;
 
@@ -656,7 +613,7 @@ impl App {
                     next = Instant::now() + TICK;
                 }
                 self.update();
-                self.render(&mut out)?;
+                screen.flush(self.draw(), None, &mut out)?;
             }
         })();
 
