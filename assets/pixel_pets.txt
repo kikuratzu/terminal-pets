@@ -3,131 +3,103 @@
 #
 #   .  transparent       B  body (coat colour)    D  dark shade
 #   L  light (belly)     E  eye                   N  nose
-#   P  pink (inner ear)  G  gills / accent
+#   P  pink (inner ear)  G  gills / accent   S  stripes / saddle (or body)
 #
 # The blink frame is made automatically (eyes replaced by dark shade).
 
 @cat walk0
-.B.........B...B
-.B.........BP.PB
-.B.........BBBBB
-.B.........BEBEB
-..B........BBNBB
-..BBBBBBBBBBBBB.
-..BBBBBBBBBBBB..
-..BBLLLLLLLBBB..
-..B.B....B.B....
-..B.B....B.B....
+.......B...B
+B......BBSBB
+B......BEBEB
+.BSBSBSBBNBB
+.BBLLLLLBBB.
+.D.B...D.B..
+.D.B...D.B..
 
 @cat walk1
-.B.........B...B
-.B.........BP.PB
-.B.........BBBBB
-.B.........BEBEB
-..B........BBNBB
-..BBBBBBBBBBBBB.
-..BBBBBBBBBBBB..
-..BBLLLLLLLBBB..
-...B......B.....
-...B......B.....
+.......B...B
+.B.....BBSBB
+B......BEBEB
+.BSBSBSBBNBB
+.BBLLLLLBBB.
+..DB....DB..
+..DB....DB..
 
 @cat sit
-........B...B
-........BP.PB
-........BBBBB
-........BEBEB
-........BBNBB
-.......BBBBBB
-......BBBBLL.
-.....BBBBBLL.
-B....BBBBBLL.
-.BBBBBBBBBBB.
+.....B...B
+.....BBSBB
+.....BEBEB
+.....BBNBB
+B...BBBLL.
+B..BBBBLL.
+.BBBBBBLL.
 
 @cat sleep
-...........B...B
-...........BP.PB
-....BBBBBBBBBBBB
-...BBBBBBBBBDBDB
-..BBBBBBBBBBBNBB
-BBBBBBBBBBBBBBB.
+.........B...B
+..BBSBSBBBBSBB
+.BBBBBBBBBDBDB
+BBBBBBBBBBBNBB
+BDBLLLLLLLBBB.
 
 @dog walk0
-..........BBBB...
-B........BBBBBB..
-B........DBBEBB..
-.B.......DBBBBBBN
-.BBBBBBBBDBBBLLL.
-.BBBBBBBBBBBBB...
-.BBBBBBBBBBBBB...
-.BBLLLLLLLLBBB...
-.B.B......B.B....
-.B.B......B.B....
+.........BBB...
+B.......DBBBB..
+B.......DBBEBBN
+.BSSSSSSDBBBLL.
+.BBLLLLLLBBB...
+.D.B.....D.B...
+.D.B.....D.B...
 
 @dog walk1
-..........BBBB...
-.B.......BBBBBB..
-.B.......DBBEBB..
-.B.......DBBBBBBN
-.BBBBBBBBDBBBLLL.
-.BBBBBBBBBBBBB...
-.BBBBBBBBBBBBB...
-.BBLLLLLLLLBBB...
-..B......B.......
-..B......B.......
+.........BBB...
+.B......DBBBB..
+.B......DBBEBBN
+.BSSSSSSDBBBLL.
+.BBLLLLLLBBB...
+..DB.....DB....
+..DB.....DB....
 
 @dog sit
-......BBBB...
-.....BBBBBB..
-.....DBBEBB..
-.....DBBBBBBN
-.....DBBBLLL.
-.....BBBBBB..
-....BBBBLLB..
-...BBBBBLLB..
-B..BBBBBLLB..
-.BBBBBBB.BB..
+.....BBB...
+....DBBBB..
+....DBBEBBN
+....DBBBLL.
+B..BBBBLL..
+.B.BBBBLL..
+..BBBBBLL..
 
 @dog sleep
-...........BBBB...
-..........DBBBBB..
-...BBBBBBBDBBDBBBN
-..BBBBBBBBDBBBBLLL
-.BBBBBBBBBBBBBBBB.
-BBLLLLLLLLLLBBBBBB
+..........BBB...
+..BSSSSSSDBBBB..
+.BBBBBBBBDBBDBBN
+BBBBBBBBBBBBBLL.
+BBLLLLLLLLBBBB..
 
 @axolotl walk0
-.......G..........
-........G.BBBBB...
-......GGGBBBBBBB..
-........GBEBBBEB..
-BB.....GBBBBBBBBB.
-.BBBBBBBBBBBBDDDB.
-..BBLLLLLLLBBBBB..
-...B.B....B.B.....
+.......G.BBBB..
+......GGBBBBBB.
+BB.....GBEBBEB.
+.BBBBBBBBBBDDB.
+..BLLLLLLBBBB..
+..D.B...D.B....
 
 @axolotl walk1
-.......G..........
-........G.BBBBB...
-......GGGBBBBBBB..
-........GBEBBBEB..
-.B.....GBBBBBBBBB.
-BBBBBBBBBBBBBDDDB.
-..BBLLLLLLLBBBBB..
-....B......B......
+.......G.BBBB..
+......GGBBBBBB.
+.B.....GBEBBEB.
+BBBBBBBBBBBDDB.
+..BLLLLLLBBBB..
+...B.....B.....
 
 @axolotl sit
-.......G..........
-........G.BBBBB...
-......GGGBBBBBBB..
-........GBEBBBEB..
-BB.....GBBBBBBBBB.
-.BBBBBBBBBBBBDDDB.
-..BBLLLLLLLBBBBB..
+.......G.BBBB..
+......GGBBBBBB.
+BB.....GBEBBEB.
+.BBBBBBBBBBDDB.
+..BLLLLLLBBBB..
 
 @axolotl sleep
-........G.........
-.........G.BBBBB..
-.......GGGBBBBBBB.
-BB.......GBDBBBDB.
-.BBBBBBBGBBBBBBBB.
-..BBLLLLLLLBBBBB..
+.......G.BBBB.
+BB....GGBBBBBB
+.BBBBBBGBDBBDB
+..BLLLLLBBDDB.

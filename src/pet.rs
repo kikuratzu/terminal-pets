@@ -148,34 +148,34 @@ fn hash(a: u64, b: u64, seed: u64) -> u64 {
 
 pub static VARIANTS: &[Variant] = &[
     // ── cats ──
-    Variant { species: Species::Cat, key: "ginger", desc: "orange tabby", coat: Coat::Solid(208), eyes: Some(70), pix: Palette { body: 0xe8913a, dark: 0xb5651f, light: 0xf7d6a8, eye: 0x2b1d14, nose: 0xf28ca0, pink: 0xf2a6b8, gill: 0, pattern: Pattern::Solid } },
-    Variant { species: Species::Cat, key: "black", desc: "black cat with yellow eyes", coat: Coat::Solid(241), eyes: Some(226), pix: Palette { body: 0x4a4a55, dark: 0x2e2e36, light: 0x6a6a78, eye: 0xf5d63d, nose: 0xc87890, pink: 0xc87890, gill: 0, pattern: Pattern::Solid } },
-    Variant { species: Species::Cat, key: "white", desc: "fluffy white cat with blue eyes", coat: Coat::Solid(255), eyes: Some(75), pix: Palette { body: 0xf0f0f0, dark: 0xb8b8c4, light: 0xffffff, eye: 0x4a90e2, nose: 0xf28ca0, pink: 0xf2a6b8, gill: 0, pattern: Pattern::Solid } },
-    Variant { species: Species::Cat, key: "calico", desc: "orange, white and black patches", coat: Coat::Patches(&[208, 255, 241]), eyes: Some(70), pix: Palette { body: 0xf2eee6, dark: 0xb5651f, light: 0xffffff, eye: 0x2b1d14, nose: 0xf28ca0, pink: 0xf2a6b8, gill: 0, pattern: Pattern::Patches(&[0xf2eee6, 0xe8913a, 0x3a3a40]) } },
+    Variant { species: Species::Cat, key: "ginger", desc: "orange tabby", coat: Coat::Solid(208), eyes: Some(70), pix: Palette { body: 0xe8913a, dark: 0xb5651f, light: 0xf7d6a8, eye: 0x2b1d14, nose: 0xf28ca0, pink: 0xf2a6b8, gill: 0, stripe: Some(0xc0661f), pattern: Pattern::Solid } },
+    Variant { species: Species::Cat, key: "black", desc: "black cat with yellow eyes", coat: Coat::Solid(241), eyes: Some(226), pix: Palette { body: 0x4a4a55, dark: 0x2e2e36, light: 0x6a6a78, eye: 0xf5d63d, nose: 0xc87890, pink: 0xc87890, gill: 0, stripe: None, pattern: Pattern::Solid } },
+    Variant { species: Species::Cat, key: "white", desc: "fluffy white cat with blue eyes", coat: Coat::Solid(255), eyes: Some(75), pix: Palette { body: 0xf0f0f0, dark: 0xb8b8c4, light: 0xffffff, eye: 0x4a90e2, nose: 0xf28ca0, pink: 0xf2a6b8, gill: 0, stripe: None, pattern: Pattern::Solid } },
+    Variant { species: Species::Cat, key: "calico", desc: "orange, white and black patches", coat: Coat::Patches(&[208, 255, 241]), eyes: Some(70), pix: Palette { body: 0xf2eee6, dark: 0xb5651f, light: 0xffffff, eye: 0x2b1d14, nose: 0xf28ca0, pink: 0xf2a6b8, gill: 0, stripe: None, pattern: Pattern::Patches(&[0xf2eee6, 0xe8913a, 0x3a3a40]) } },
     Variant {
         species: Species::Cat,
         key: "siamese",
         desc: "cream with dark points",
         coat: Coat::Bands { top: 94, top_rows: 1, body: 230, bottom: 94, bottom_rows: 1 },
-        eyes: Some(39), pix: Palette { body: 0xf0e2c4, dark: 0x5b4030, light: 0xfff4de, eye: 0x3b8de0, nose: 0x6b4a3a, pink: 0xd9a0a8, gill: 0, pattern: Pattern::Points(0x6b4a38) },
+        eyes: Some(39), pix: Palette { body: 0xf0e2c4, dark: 0x5b4030, light: 0xfff4de, eye: 0x3b8de0, nose: 0x6b4a3a, pink: 0xd9a0a8, gill: 0, stripe: None, pattern: Pattern::Points(0x6b4a38) },
     },
     // ── dogs ──
-    Variant { species: Species::Dog, key: "golden", desc: "golden retriever", coat: Coat::Solid(178), eyes: None, pix: Palette { body: 0xe2ad4c, dark: 0xb58232, light: 0xf5d98e, eye: 0x2b1d14, nose: 0x2a1e1e, pink: 0xe0707e, gill: 0, pattern: Pattern::Solid } },
-    Variant { species: Species::Dog, key: "chocolate", desc: "chocolate labrador", coat: Coat::Solid(130), eyes: None, pix: Palette { body: 0x7a4a2b, dark: 0x54311a, light: 0xa0704a, eye: 0x1a1010, nose: 0x1a1010, pink: 0xe0707e, gill: 0, pattern: Pattern::Solid } },
+    Variant { species: Species::Dog, key: "golden", desc: "golden retriever", coat: Coat::Solid(178), eyes: None, pix: Palette { body: 0xe2ad4c, dark: 0xb58232, light: 0xf5d98e, eye: 0x2b1d14, nose: 0x2a1e1e, pink: 0xe0707e, gill: 0, stripe: Some(0xcf9a3c), pattern: Pattern::Solid } },
+    Variant { species: Species::Dog, key: "chocolate", desc: "chocolate labrador", coat: Coat::Solid(130), eyes: None, pix: Palette { body: 0x7a4a2b, dark: 0x54311a, light: 0xa0704a, eye: 0x1a1010, nose: 0x1a1010, pink: 0xe0707e, gill: 0, stripe: Some(0x65391f), pattern: Pattern::Solid } },
     Variant {
         species: Species::Dog,
         key: "husky",
         desc: "grey & white husky with icy eyes",
         coat: Coat::Bands { top: 245, top_rows: 0, body: 245, bottom: 255, bottom_rows: 2 },
-        eyes: Some(45), pix: Palette { body: 0x8c929c, dark: 0x5d636c, light: 0xf2f2f2, eye: 0x66c8f5, nose: 0x222222, pink: 0xe0707e, gill: 0, pattern: Pattern::Solid },
+        eyes: Some(45), pix: Palette { body: 0x8c929c, dark: 0x5d636c, light: 0xf2f2f2, eye: 0x66c8f5, nose: 0x222222, pink: 0xe0707e, gill: 0, stripe: Some(0x5d636c), pattern: Pattern::Solid },
     },
-    Variant { species: Species::Dog, key: "dalmatian", desc: "white with black spots", coat: Coat::Spots { base: 255, spot: 239 }, eyes: None, pix: Palette { body: 0xf2f2f2, dark: 0x3a3a3a, light: 0xffffff, eye: 0x222222, nose: 0x222222, pink: 0xe0707e, gill: 0, pattern: Pattern::Spots(0x2a2a2a) } },
+    Variant { species: Species::Dog, key: "dalmatian", desc: "white with black spots", coat: Coat::Spots { base: 255, spot: 239 }, eyes: None, pix: Palette { body: 0xf2f2f2, dark: 0x3a3a3a, light: 0xffffff, eye: 0x222222, nose: 0x222222, pink: 0xe0707e, gill: 0, stripe: None, pattern: Pattern::Spots(0x2a2a2a) } },
     Variant {
         species: Species::Dog,
         key: "corgi",
         desc: "orange & cream corgi",
         coat: Coat::Bands { top: 172, top_rows: 0, body: 172, bottom: 230, bottom_rows: 2 },
-        eyes: None, pix: Palette { body: 0xe38a32, dark: 0xb5651f, light: 0xf8e8cc, eye: 0x2b1d14, nose: 0x222222, pink: 0xe0707e, gill: 0, pattern: Pattern::Solid },
+        eyes: None, pix: Palette { body: 0xe38a32, dark: 0xb5651f, light: 0xf8e8cc, eye: 0x2b1d14, nose: 0x222222, pink: 0xe0707e, gill: 0, stripe: Some(0xc9741f), pattern: Pattern::Solid },
     },
     // ── axolotl ──
     Variant {
@@ -183,7 +183,7 @@ pub static VARIANTS: &[Variant] = &[
         key: "pink",
         desc: "pink axolotl with frilly gills",
         coat: Coat::Bands { top: 204, top_rows: 1, body: 218, bottom: 218, bottom_rows: 0 },
-        eyes: Some(89), pix: Palette { body: 0xf5a8c4, dark: 0xc85a82, light: 0xfcd6e2, eye: 0x2a1420, nose: 0x2a1420, pink: 0xe0457b, gill: 0xe0457b, pattern: Pattern::Solid },
+        eyes: Some(89), pix: Palette { body: 0xf5a8c4, dark: 0xc85a82, light: 0xfcd6e2, eye: 0x2a1420, nose: 0x2a1420, pink: 0xe0457b, gill: 0xe0457b, stripe: None, pattern: Pattern::Solid },
     },
 ];
 

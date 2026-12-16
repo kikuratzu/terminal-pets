@@ -46,7 +46,7 @@ exit                     # leave, like any shell
 ```
 
 - Start with specific pets: `pet shell cat calico dog husky`
-- Make the strip taller or shorter: `pet shell --height 10` (default 8)
+- Make the strip taller or shorter: `pet shell --height 10` (default 6)
 - Scroll back through output with **Shift+PageUp / Shift+PageDown**
 - Want pets every time you open a terminal? Add this to the end of your
   `~/.bashrc` or `~/.zshrc`:

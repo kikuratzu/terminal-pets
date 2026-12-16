@@ -64,14 +64,16 @@ fn parse() -> Vec<(String, Vec<Vec<u8>>)> {
     out
 }
 
-/// Pad by one pixel, draw a 'K' outline around every shape, and pad the top
-/// so the height is even (two pixels per terminal row).
+/// Pad by one pixel, draw a 'K' outline around every shape (except under the
+/// feet, which stand on the ground), and pad the top so the height is even
+/// (two pixels per terminal row).
 fn finish(rows: &[Vec<u8>], flip: bool) -> PixSprite {
     let iw = rows.iter().map(|r| r.len()).max().unwrap_or(0);
     let w = iw + 2;
-    let mut h = rows.len() + 2;
-    let top_pad = h % 2;
-    h += top_pad;
+    // Pixels: top outline + art + (later dropped) bottom outline.
+    let full_h = rows.len() + 2;
+    let top_pad = (full_h - 1) % 2;
+    let h = full_h + top_pad;
     let mut g = vec![0u8; w * h];
     for (y, r) in rows.iter().enumerate() {
         for (x, &c) in r.iter().enumerate() {
@@ -93,6 +95,9 @@ fn finish(rows: &[Vec<u8>], flip: bool) -> PixSprite {
             }
         }
     }
+    // Drop the outline row under the feet.
+    let h = h - 1;
+    o.truncate(w * h);
     if flip {
         for y in 0..h {
             o[y * w..(y + 1) * w].reverse();
@@ -161,15 +166,18 @@ pub struct Palette {
     pub nose: u32,
     pub pink: u32,
     pub gill: u32,
+    /// Tabby stripes / saddle (`S` pixels). None: same as the body.
+    pub stripe: Option<u32>,
     pub pattern: Pattern,
 }
 
 impl Palette {
     fn rgb(&self, key: u8, x: usize, y: usize, h: usize, seed: u64) -> u32 {
         match key {
-            b'B' => match self.pattern {
+            b'S' if self.stripe.is_some() => self.stripe.unwrap_or(self.body),
+            b'B' | b'S' => match self.pattern {
                 Pattern::Solid => self.body,
-                Pattern::Patches(cols) => cols[(hash(x as u64 / 3, y as u64 / 3, seed) % cols.len() as u64) as usize],
+                Pattern::Patches(cols) => cols[(hash(x as u64 / 2, y as u64 / 2, seed) % cols.len() as u64) as usize],
                 Pattern::Spots(spot) => {
                     if hash(x as u64, y as u64, seed) % 6 == 0 {
                         spot
@@ -178,7 +186,7 @@ impl Palette {
                     }
                 }
                 Pattern::Points(p) => {
-                    if y < 5 || y + 4 > h {
+                    if y < 3 || y + 2 >= h {
                         p
                     } else {
                         self.body
