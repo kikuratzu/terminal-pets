@@ -1,10 +1,11 @@
 # terminal-pets 🐾
 
-Little pets that live in your terminal. They walk around, sit, blink, fall
-asleep (with floating `z`s), chase balls and love being clicked. It's like
+Little pets that live in your terminal. They walk around, sit and wag their
+tails, blink, fall asleep (breathing, with floating `z`s), chase balls and
+hop with joy when they catch one or get clicked. It's like
 the "pets" plugins for IntelliJ / VS Code, but for your terminal.
 
-![pets in a terminal](assets/screenshot.png)
+![pets in a terminal](assets/demo.gif)
 
 Pets are drawn as **pixel art** by default (two pixels per character cell),
 or as classic **ASCII art** with `--ascii`.

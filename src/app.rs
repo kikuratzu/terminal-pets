@@ -174,22 +174,36 @@ impl App {
         match pet.state {
             State::Walk | State::Run => {
                 // Legs follow the distance travelled, so feet don't slide.
-                let step = if pet.state == State::Run { 1.0 } else { 1.5 };
-                if ((pet.x / step) as i64) % 2 == 0 {
-                    Pose::Walk0
-                } else {
-                    Pose::Walk1
-                }
+                const CYCLE: [Pose; 4] = [Pose::Walk0, Pose::Walk1, Pose::Walk2, Pose::Walk3];
+                CYCLE[((pet.x / 1.2).floor() as i64).rem_euclid(4) as usize]
             }
             State::Stand => Pose::Walk0,
-            State::Sit | State::Happy => {
-                if pet.anim % 45 < 3 {
-                    Pose::Blink
+            State::Happy => Pose::Happy,
+            State::Sit => {
+                let t = pet.anim;
+                if t % 45 < 3 {
+                    return Pose::Blink;
+                }
+                // Dogs wag all the time, cats flick their tail now and then,
+                // axolotls wiggle their gills slowly.
+                let moved = match pet.species() {
+                    Species::Dog => (t / 3) % 2 == 0,
+                    Species::Cat => (t / 40) % 3 == 0 && (t / 5) % 2 == 0,
+                    Species::Axolotl => (t / 8) % 2 == 0,
+                };
+                if moved {
+                    Pose::Sit2
                 } else {
                     Pose::Sit
                 }
             }
-            State::Sleep => Pose::Sleep,
+            State::Sleep => {
+                if (pet.anim / 18) % 2 == 0 {
+                    Pose::Sleep
+                } else {
+                    Pose::Sleep2
+                }
+            }
         }
     }
 
@@ -210,7 +224,9 @@ impl App {
                 (s.w, s.rows())
             }
         };
-        let bottom = self.floor() - pet.lane as i32;
+        // Happy pets hop.
+        let hop = (pet.state == State::Happy && (pet.anim / 3) % 2 == 0) as i32;
+        let bottom = self.floor() - pet.lane as i32 - hop;
         (pet.x.round() as i32 - w as i32 / 2, bottom - h as i32 + 1, w as i32, h as i32)
     }
 

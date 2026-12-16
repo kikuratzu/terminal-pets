@@ -114,13 +114,17 @@ pub struct PixBank {
 impl PixBank {
     pub fn new() -> Self {
         let raw = parse();
-        let find = |species: Species, pose: &str| -> Vec<Vec<u8>> {
+        let try_find = |species: Species, pose: &str| -> Option<Vec<Vec<u8>>> {
             let key = format!("{} {}", species.name(), pose);
-            raw.iter()
-                .find(|(n, _)| *n == key)
-                .map(|(_, r)| r.clone())
-                .unwrap_or_else(|| panic!("pixel sprite '{key}' missing from assets/pixel_pets.txt"))
+            raw.iter().find(|(n, _)| *n == key).map(|(_, r)| r.clone())
         };
+        let find = |species: Species, pose: &str| -> Vec<Vec<u8>> {
+            try_find(species, pose).unwrap_or_else(|| {
+                panic!("pixel sprite '{} {pose}' missing from assets/pixel_pets.txt", species.name())
+            })
+        };
+        // Optional frames fall back to a required one.
+        let find_or = |species: Species, pose: &str, fallback: &str| try_find(species, pose).unwrap_or_else(|| find(species, fallback));
         let sprites = Species::ALL
             .iter()
             .map(|&s| {
@@ -144,7 +148,18 @@ impl PixBank {
                     })
                     .collect();
                 // Same order as Pose.
-                let arts = [find(s, "walk0"), find(s, "walk1"), sit, blink, find(s, "sleep")];
+                let arts = [
+                    find(s, "walk0"),
+                    find(s, "walk1"),
+                    find_or(s, "walk2", "walk0"),
+                    find_or(s, "walk3", "walk1"),
+                    sit,
+                    find_or(s, "sit2", "sit"),
+                    blink,
+                    find_or(s, "happy", "sit"),
+                    find(s, "sleep"),
+                    find_or(s, "sleep2", "sleep"),
+                ];
                 let right = arts.iter().map(|a| finish(a, false)).collect();
                 let left = arts.iter().map(|a| finish(a, true)).collect();
                 [right, left]

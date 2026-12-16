@@ -8,21 +8,44 @@ use crate::pet::Species;
 pub enum Pose {
     Walk0,
     Walk1,
+    Walk2,
+    Walk3,
     Sit,
+    /// Sitting with the tail (or gills) moved: alternated with `Sit`.
+    Sit2,
     Blink,
+    Happy,
     Sleep,
+    /// Sleeping, breathing in: alternated with `Sleep`.
+    Sleep2,
 }
 
 impl Pose {
-    pub const ALL: [Pose; 5] = [Pose::Walk0, Pose::Walk1, Pose::Sit, Pose::Blink, Pose::Sleep];
+    pub const ALL: [Pose; 10] = [
+        Pose::Walk0,
+        Pose::Walk1,
+        Pose::Walk2,
+        Pose::Walk3,
+        Pose::Sit,
+        Pose::Sit2,
+        Pose::Blink,
+        Pose::Happy,
+        Pose::Sleep,
+        Pose::Sleep2,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
             Pose::Walk0 => "walk 1",
             Pose::Walk1 => "walk 2",
+            Pose::Walk2 => "walk 3",
+            Pose::Walk3 => "walk 4",
             Pose::Sit => "sit",
+            Pose::Sit2 => "sit (tail)",
             Pose::Blink => "blink",
+            Pose::Happy => "happy",
             Pose::Sleep => "sleep",
+            Pose::Sleep2 => "sleep (breathing)",
         }
     }
 
@@ -227,7 +250,9 @@ impl Bank {
             .iter()
             .map(|&s| {
                 let r = raw(s);
-                let arts = [r.walk0, r.walk1, r.sit, r.blink, r.sleep];
+                // Same order as Pose; the ASCII art has fewer frames, so
+                // some poses reuse others.
+                let arts = [r.walk0, r.walk1, r.walk0, r.walk1, r.sit, r.sit, r.blink, r.sit, r.sleep, r.sleep];
                 let right = arts.iter().map(|a| build(a, false)).collect();
                 let left = arts.iter().map(|a| build(a, true)).collect();
                 [right, left]

@@ -5,7 +5,10 @@
 #   L  light (belly)     E  eye                   N  nose
 #   P  pink (inner ear)  G  gills / accent   S  stripes / saddle (or body)
 #
-# The blink frame is made automatically (eyes replaced by dark shade).
+# Frames: walk0-walk3 (4-step walk cycle), sit, sit2 (tail wag / gill
+# wiggle), happy, sleep, sleep2 (breathing). walk2/walk3/sit2/happy/sleep2
+# are optional and fall back to walk0/walk1/sit/sit/sleep.
+# The blink frame is made automatically from `sit`.
 
 @cat walk0
 .......B...B.
@@ -27,6 +30,26 @@ B.....BEBSBEB
 ..BBLLLLBBBB.
 ...DB....DB..
 
+@cat walk2
+.......B...B.
+.......BP.PB.
+B.....BBBBBBB
+.B....BEBSBEB
+.B....BELPLEB
+..BSBSBBLLLBB
+..BBLLLLBBBB.
+..B.D...B.D..
+
+@cat walk3
+.......B...B.
+.......BP.PB.
+.B....BBBBBBB
+B.....BEBSBEB
+.B....BELPLEB
+..BSBSBBLLLBB
+..BBLLLLBBBB.
+...BD....BD..
+
 @cat sit
 ..B...B..
 ..BP.PB..
@@ -37,12 +60,40 @@ B.....BEBSBEB
 B.BLLLB..
 .BBDBDB..
 
+@cat sit2
+..B...B..
+..BP.PB..
+.BBBBBBB.
+.BEBSBEB.
+.BELPLEB.
+B.BLLLB..
+.BBLLLB..
+..BDBDB..
+
+@cat happy
+..B...B..
+..BP.PB..
+.BBBBBBB.
+.BDBSBDB.
+.PBLPLBP.
+..BLLLB..
+B.BLLLB..
+.BBDBDB..
+
 @cat sleep
 ........B...B.
 ........BP.PB.
 .......BBBBBBB
 .......BDBSBDB
 ...SBSBBBLPLBB
+BBBBBBBBBLLLB.
+
+@cat sleep2
+........B...B.
+........BP.PB.
+.......BBBBBBB
+....BB.BDBSBDB
+..BSBSBBBLPLBB
 BBBBBBBBBLLLB.
 
 @dog walk0
@@ -59,11 +110,31 @@ B.....DEBBBED
 .......BBBBB.
 ......DBBSBBD
 .B....DEBBBED
-.B....DELNLED
+B.....DELNLED
 ..B...DBLLLBD
 ..BBSSSBBBBB.
 ..BBLLLLBBB..
 ...DB....DB..
+
+@dog walk2
+.......BBBBB.
+......DBBSBBD
+B.....DEBBBED
+.B....DELNLED
+..B...DBLLLBD
+..BBSSSBBBBB.
+..BBLLLLBBB..
+..B.D...B.D..
+
+@dog walk3
+.......BBBBB.
+......DBBSBBD
+.B....DEBBBED
+B.....DELNLED
+..B...DBLLLBD
+..BBSSSBBBBB.
+..BBLLLLBBB..
+...BD....BD..
 
 @dog sit
 ..BBBBB..
@@ -75,12 +146,40 @@ B.....DEBBBED
 B.BLLLB..
 .BBDBDB..
 
+@dog sit2
+..BBBBB..
+.DBBSBBD.
+.DEBBBED.
+.DELNLED.
+.DBLLLBD.
+B.BLLLB..
+.BBLLLB..
+..BDBDB..
+
+@dog happy
+..BBBBB..
+.DBBSBBD.
+.DDBBBDD.
+.DBLNLBD.
+.DPLLLPD.
+..BLPLB..
+B.BLLLB..
+.BBDBDB..
+
 @dog sleep
 ........BBBBB.
 .......DBBSBBD
 .......DBBBBBD
 .......DEBBBED
 ...SSSSDBLNLBD
+BBBBBBBBBLLLB.
+
+@dog sleep2
+........BBBBB.
+.......DBBSBBD
+.......DBBBBBD
+....BB.DEBBBED
+..BSSSSDBLNLBD
 BBBBBBBBBLLLB.
 
 @axolotl walk0
@@ -103,6 +202,26 @@ B.B...GBBLDLBBG.
 ...BLLLLLLLLB...
 ....DB.....DB...
 
+@axolotl walk2
+......G.......G.
+.......GBBBBBG..
+.....GGBBBBBBBGG
+B......BEBBBEB..
+.BB...GBBLDLBBG.
+..BBBBBBBBBBBB..
+...BLLLLLLLLB...
+...B.D....B.D...
+
+@axolotl walk3
+......G.......G.
+.......GBBBBBG..
+.....GGBBBBBBBGG
+.B.....BEBBBEB..
+B.B...GBBLDLBBG.
+..BBBBBBBBBBBB..
+...BLLLLLLLLB...
+....BD.....BD...
+
 @axolotl sit
 ......G.......G.
 .......GBBBBBG..
@@ -112,9 +231,35 @@ B......BEBBBEB..
 ..BBBBBBBBBBBB..
 ...BLLLLLLLLB...
 
+@axolotl sit2
+.....G........G.
+......G.BBBBB.G.
+.....GGBBBBBBBGG
+B......BEBBBEB..
+.BB..G.BBLDLBB.G
+..BBBBBBBBBBBB..
+...BLLLLLLLLB...
+
+@axolotl happy
+......G.......G.
+.......GBBBBBG..
+.....GGBBBBBBBGG
+B......BDBBBDB..
+.BB...GBPLDLPBG.
+..BBBBBBBBBBBB..
+...BLLLLLLLLB...
+
 @axolotl sleep
 ......G.......G.
 .......GBBBBBG..
+.....GGBBBBBBBGG
+BB.....BDBBBDB..
+.BBBBBGBBLDLBBG.
+..BLLLLLLLLLLB..
+
+@axolotl sleep2
+................
+......GGBBBBBGG.
 .....GGBBBBBBBGG
 BB.....BDBBBDB..
 .BBBBBGBBLDLBBG.
